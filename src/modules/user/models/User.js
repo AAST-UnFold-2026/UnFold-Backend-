@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
     profileImage: { type: String, default: null },
     bio: { type: String, default: '', maxlength: 500 },
+    title: { type: String, default: '', maxlength: 100 },
     location: { type: String, default: '' },
     phone: { type: String, default: '' },
     linkedin: { type: String, default: '' },

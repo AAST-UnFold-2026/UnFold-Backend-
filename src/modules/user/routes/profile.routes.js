@@ -11,6 +11,8 @@ const coursesCtrl = require('../controllers/courses.controller');
 const volunteeringCtrl = require('../controllers/volunteering.controller');
 const certsCtrl = require('../controllers/certifications.controller');
 const rankCtrl = require('../controllers/rank.controller');
+const languagesCtrl = require('../controllers/languages.controller');
+const militaryCtrl = require('../controllers/military.controller');
 
 // All profile routes require authentication + student role
 router.use(protect);
@@ -66,6 +68,16 @@ router.delete('/volunteering/:id', volunteeringCtrl.deleteVolunteering);
 router.get('/certifications', certsCtrl.getCertifications);
 router.put('/certifications', certsCtrl.updateCertifications);
 router.delete('/certifications/:id', certsCtrl.deleteCertification);
+
+// ── Languages ──
+router.get('/languages', languagesCtrl.getLanguages);
+router.post('/languages', languagesCtrl.createLanguage);
+router.put('/languages', languagesCtrl.updateLanguages);
+
+// ── Military ──
+router.get('/military', militaryCtrl.getMilitary);
+router.post('/military', militaryCtrl.createMilitary);
+router.put('/military', militaryCtrl.updateMilitary);
 
 // ── Rank ──
 router.get('/rank', rankCtrl.getRank);

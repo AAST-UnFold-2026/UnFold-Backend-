@@ -1,0 +1,6 @@
+{
+  "watch": ["server.js", "src"],
+  "ext": "js,json",
+  "ignore": ["uploads/**", "coverage/**", "*.log", "npm-debug.log*"],
+  "delay": "300"
+}

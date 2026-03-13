@@ -54,10 +54,27 @@ app.use((req, res) => {
   res.status(404).json({ error: 'not_found', message: 'Route not found' });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV}`);
-});
+const DEFAULT_PORT = Number(process.env.PORT) || 5000;
+const MAX_PORT_ATTEMPTS = 20;
+
+const startServer = (port, attemptsLeft) => {
+  const server = app.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}`);
+    console.log(`Environment: ${process.env.NODE_ENV}`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE' && attemptsLeft > 0) {
+      const nextPort = port + 1;
+      console.warn(`Port ${port} is in use. Retrying on ${nextPort}...`);
+      startServer(nextPort, attemptsLeft - 1);
+      return;
+    }
+
+    throw err;
+  });
+};
+
+startServer(DEFAULT_PORT, MAX_PORT_ATTEMPTS);
 
 module.exports = app;

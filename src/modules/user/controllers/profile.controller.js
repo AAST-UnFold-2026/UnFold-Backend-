@@ -2,6 +2,13 @@ const path = require('path');
 const fs = require('fs');
 const User = require('../models/User');
 
+const toAbsoluteUrl = (req, assetPath) => {
+  if (!assetPath) return null;
+  if (/^https?:\/\//i.test(assetPath)) return assetPath;
+  const normalized = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
+  return `${req.protocol}://${req.get('host')}${normalized}`;
+};
+
 exports.getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -12,12 +19,13 @@ exports.getProfile = async (req, res) => {
       lastName: user.lastName,
       username: user.email,
       bio: user.bio || '',
+      title: user.title || '',
       location: user.location || '',
       phone: user.phone || '',
       email: user.email,
       linkedin: user.linkedin || '',
       github: user.github || '',
-      avatarUrl: user.avatarUrl || null,
+      avatarUrl: toAbsoluteUrl(req, user.avatarUrl),
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
@@ -26,7 +34,7 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const allowed = ['username', 'bio', 'location', 'phone', 'email', 'linkedin', 'github'];
+    const allowed = ['bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github'];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
@@ -44,12 +52,13 @@ exports.updateProfile = async (req, res) => {
       lastName: user.lastName,
       username: user.email,
       bio: user.bio || '',
+      title: user.title || '',
       location: user.location || '',
       phone: user.phone || '',
       email: user.email,
       linkedin: user.linkedin || '',
       github: user.github || '',
-      avatarUrl: user.avatarUrl || null,
+      avatarUrl: toAbsoluteUrl(req, user.avatarUrl),
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
@@ -69,7 +78,7 @@ exports.uploadAvatar = async (req, res) => {
     }
     user.avatarUrl = avatarUrl;
     await user.save();
-    res.json({ avatarUrl });
+    res.json({ avatarUrl: toAbsoluteUrl(req, avatarUrl) });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
   }
