@@ -1,12 +1,69 @@
 const path = require('path');
 const fs = require('fs');
 const User = require('../models/User');
+const Project = require('../../project/project.model');
+
+const normalizeProject = (project = {}) => ({
+  name: (project.name || '').toString().trim(),
+  description: (project.description || '').toString().trim(),
+  repoUrl: (project.repoUrl || '').toString().trim(),
+  deploymentUrl: (project.deploymentUrl || '').toString().trim(),
+  topTechnology: (project.topTechnology || '').toString().trim(),
+});
+
+const validateProjectsPayload = (projects) => {
+  if (!Array.isArray(projects)) {
+    return { isValid: false, message: 'projects must be an array' };
+  }
+
+  for (let i = 0; i < projects.length; i += 1) {
+    const item = projects[i];
+
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { isValid: false, message: `projects[${i}] must be an object` };
+    }
+
+    const normalized = normalizeProject(item);
+    if (!normalized.name) {
+      return { isValid: false, message: `projects[${i}].name is required` };
+    }
+    if (!normalized.repoUrl) {
+      return { isValid: false, message: `projects[${i}].repoUrl is required` };
+    }
+  }
+
+  return { isValid: true, message: null };
+};
 
 const toAbsoluteUrl = (req, assetPath) => {
   if (!assetPath) return null;
   if (/^https?:\/\//i.test(assetPath)) return assetPath;
   const normalized = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
   return `${req.protocol}://${req.get('host')}${normalized}`;
+};
+
+const mirrorProjectsToProjectCollection = async (userId, projects) => {
+  await Project.deleteMany({ owner: userId, source: 'profile' });
+
+  if (!projects.length) {
+    return;
+  }
+
+  const docs = projects.map((project) => ({
+    title: project.name,
+    description: project.description || 'Imported from profile projects',
+    repoUrl: project.repoUrl,
+    deploymentUrl: project.deploymentUrl,
+    topTechnology: project.topTechnology,
+    source: 'profile',
+    owner: userId,
+    members: [{ userId, role: 'owner' }],
+    status: 'completed',
+    progress: 100,
+    tags: ['profile', 'ats'],
+  }));
+
+  await Project.insertMany(docs);
 };
 
 exports.getProfile = async (req, res) => {
@@ -94,6 +151,43 @@ exports.deleteAvatar = async (req, res) => {
       await user.save();
     }
     res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.getProjects = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('projects');
+    if (!user) return res.status(404).json({ error: 'not_found', message: 'User not found' });
+
+    const projects = Array.isArray(user.projects) ? user.projects.map((p) => normalizeProject(p)) : [];
+    res.json({ projects });
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.updateProjects = async (req, res) => {
+  try {
+    const payloadProjects = req.body?.projects;
+    const validation = validateProjectsPayload(payloadProjects);
+    if (!validation.isValid) {
+      return res.status(400).json({ error: 'validation_error', message: validation.message });
+    }
+
+    const projects = payloadProjects.map((item) => normalizeProject(item));
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { projects },
+      { new: true, runValidators: true, fields: { projects: 1 } }
+    );
+
+    if (!user) return res.status(404).json({ error: 'not_found', message: 'User not found' });
+
+    await mirrorProjectsToProjectCollection(req.user.id, projects);
+
+    res.json({ projects: user.projects.map((p) => normalizeProject(p)) });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
   }

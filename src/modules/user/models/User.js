@@ -1,6 +1,17 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+const profileProjectSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    description: { type: String, default: '', trim: true },
+    repoUrl: { type: String, required: true, trim: true },
+    deploymentUrl: { type: String, default: '', trim: true },
+    topTechnology: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
@@ -18,6 +29,7 @@ const userSchema = new mongoose.Schema(
     github: { type: String, default: '' },
     avatarUrl: { type: String, default: null },
     skills: { type: [String], default: [] },
+    projects: { type: [profileProjectSchema], default: [] },
     completedTasks: { type: Number, default: 0 },
   },
   { timestamps: true }

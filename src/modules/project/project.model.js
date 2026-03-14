@@ -4,6 +4,10 @@ const projectSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
+    repoUrl: { type: String, default: '', trim: true },
+    deploymentUrl: { type: String, default: '', trim: true },
+    topTechnology: { type: String, default: '', trim: true },
+    source: { type: String, enum: ['workspace', 'profile'], default: 'workspace' },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     members: [
       {

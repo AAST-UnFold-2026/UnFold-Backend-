@@ -44,6 +44,10 @@ router.delete('/avatar', profileCtrl.deleteAvatar);
 router.get('/skills', skillsCtrl.getSkills);
 router.put('/skills', skillsCtrl.updateSkills);
 
+// ── Profile Projects (ATS fallback) ──
+router.get('/projects', profileCtrl.getProjects);
+router.put('/projects', profileCtrl.updateProjects);
+
 // ── Education ──
 router.get('/education', educationCtrl.getEducation);
 router.put('/education', educationCtrl.updateEducation);
