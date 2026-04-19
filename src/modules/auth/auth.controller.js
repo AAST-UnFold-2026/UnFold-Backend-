@@ -8,7 +8,7 @@ const generateToken = (id) => {
 exports.register = async (req, res) => {
   try {
     const { firstName, lastName, email, password, passwordConfirm, role } = req.body;
-    if (!firstName || !lastName || !email || !password) {
+    if (!firstName || !email || !password) {
       return res.status(400).json({ error: 'validation_error', message: 'All fields required' });
     }
     if (password !== passwordConfirm) {
