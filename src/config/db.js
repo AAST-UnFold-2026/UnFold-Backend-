@@ -9,7 +9,7 @@ const connectDB = async () => {
     console.log('MongoDB Connected');
   } catch (err) {
     console.error('MongoDB Error:', err.message);
-    process.exit(1);
+    // process.exit(1); // Don't exit, allow server to stay up
   }
 };
 
