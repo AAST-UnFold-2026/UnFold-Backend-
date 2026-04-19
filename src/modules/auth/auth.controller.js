@@ -7,8 +7,8 @@ const generateToken = (id) => {
 
 exports.register = async (req, res) => {
   try {
-    const { firstName, lastName, email, password, passwordConfirm } = req.body;
-    if (!firstName || !lastName || !email || !password) {
+    const { firstName, lastName, email, password, passwordConfirm, role } = req.body;
+    if (!firstName || !email || !password) {
       return res.status(400).json({ error: 'validation_error', message: 'All fields required' });
     }
     if (password !== passwordConfirm) {
@@ -18,7 +18,7 @@ exports.register = async (req, res) => {
     if (userExists) {
       return res.status(400).json({ error: 'validation_error', message: 'Email already registered' });
     }
-    const user = await User.create({ firstName, lastName, email, password });
+    const user = await User.create({ firstName, lastName, email, password, role });
     const token = generateToken(user._id);
     res.status(201).json({
       success: true,
@@ -61,6 +61,19 @@ exports.getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     res.status(200).json({ success: true, user });
+  } catch (error) {
+    res.status(500).json({ error: 'server_error', message: error.message });
+  }
+};
+
+exports.checkEmail = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+    if (user) {
+      return res.status(200).json({ exists: true, message: 'Email already registered' });
+    }
+    res.status(200).json({ exists: false });
   } catch (error) {
     res.status(500).json({ error: 'server_error', message: error.message });
   }
