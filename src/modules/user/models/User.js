@@ -15,10 +15,10 @@ const profileProjectSchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
-    lastName: { type: String, required: true, trim: true },
+    lastName: { type: String, required: false, trim: true, default: '' },
     email: { type: String, required: true, unique: true, lowercase: true },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ['student', 'professor', 'admin'], default: 'student' },
+    role: { type: String, enum: ['student', 'professor', 'admin', 'company'], default: 'student' },
     status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
     profileImage: { type: String, default: null },
     bio: { type: String, default: '', maxlength: 500 },
