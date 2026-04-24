@@ -5,6 +5,9 @@
 **Auth mechanism:** Bearer JWT token in `Authorization` header  
 **Date:** March 2026
 
+> Alignment note (2026-04-22): `.env.example` currently sets `PORT=5001`, and `server.js` uses `process.env.PORT || 5000` with fallback to the next free port. Treat runtime env and startup logs as authoritative for active local port.  
+> Role note: backend user role enum currently includes `student`, `professor`, `admin`, and `company`.
+
 ---
 
 ## Table of Contents
