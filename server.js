@@ -39,11 +39,13 @@ connectDB();
 const authRoutes = require('./src/modules/auth/auth.routes');
 const { profileRoutes, adminRoutes } = require('./src/modules/user');
 const projectRoutes = require('./src/modules/project/project.routes');
+const taskRoutes = require('./src/modules/task/task.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', adminRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/tasks', taskRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK' });

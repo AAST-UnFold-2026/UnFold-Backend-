@@ -1,0 +1,102 @@
+const mongoose = require('mongoose');
+
+const taskSchema = new mongoose.Schema(
+  {
+    companyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 10,
+    },
+    description: {
+      type: String,
+      required: true,
+      minlength: 100,
+    },
+    careerField: {
+      type: String,
+      required: true,
+      enum: [
+        'Frontend Development',
+        'Backend Development',
+        'UI/UX Design',
+        'Data Analysis',
+        'Marketing',
+        'Mobile Development',
+      ],
+    },
+    storyPoints: {
+      type: Number,
+      required: true,
+      enum: [1, 2, 3, 5, 8],
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    education: {
+      type: String,
+      default: '',
+    },
+    certifications: {
+      type: String,
+      default: '',
+    },
+    languages: {
+      type: String,
+      default: '',
+    },
+    linkedin: {
+      type: String,
+      default: '',
+    },
+    github: {
+      type: String,
+      default: '',
+    },
+    portfolio: {
+      type: String,
+      default: '',
+    },
+    irtDifficulty: {
+      type: Number,
+      default: 0,
+    },
+    rubric: [
+      {
+        criterion: { type: String, required: true },
+        weight: { type: Number, required: true, min: 0, max: 100 },
+        description: { type: String, required: true },
+      },
+    ],
+    deadline: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ['open', 'closed'],
+      default: 'open',
+    },
+  },
+  { timestamps: true }
+);
+
+// Virtual for ID
+taskSchema.virtual('id').get(function () {
+  return this._id.toHexString();
+});
+
+taskSchema.set('toJSON', {
+  virtuals: true,
+});
+
+taskSchema.index({ careerField: 1, status: 1 });
+taskSchema.index({ companyId: 1 });
+
+module.exports = mongoose.model('Task', taskSchema);
