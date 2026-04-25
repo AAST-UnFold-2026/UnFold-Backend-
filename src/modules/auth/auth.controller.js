@@ -78,3 +78,20 @@ exports.checkEmail = async (req, res) => {
     res.status(500).json({ error: 'server_error', message: error.message });
   }
 };
+exports.updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user.id).select('+password');
+
+    if (!(await user.matchPassword(currentPassword))) {
+      return res.status(401).json({ error: 'unauthorized', message: 'Current password is incorrect' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({ success: true, message: 'Password updated successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'server_error', message: error.message });
+  }
+};

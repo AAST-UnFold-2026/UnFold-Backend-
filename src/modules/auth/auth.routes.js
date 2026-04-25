@@ -7,5 +7,6 @@ router.post('/register', authController.register);
 router.post('/login', authController.login);
 router.post('/check-email', authController.checkEmail);
 router.get('/me', protect, authController.getMe);
+router.put('/update-password', protect, authController.updatePassword);
 
 module.exports = router;

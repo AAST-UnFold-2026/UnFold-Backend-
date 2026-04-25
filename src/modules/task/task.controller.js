@@ -10,11 +10,21 @@ const storyPointsToDifficulty = {
 
 exports.createTask = async (req, res) => {
   try {
-    const { title, description, careerField, storyPoints, tags, rubric, deadline,
-      education = '', certifications = '', languages = '', linkedin = '', github = '', portfolio = '' } = req.body;
+    const { 
+      title, description, careerField, storyPoints, tags, rubric, deadline,
+      education = '', certifications = '', languages = '', linkedin = '', github = '', portfolio = '',
+      duration = '', experienceLevel = '', workArrangement = '', compensation = '', mentorship = ''
+    } = req.body;
 
     // Validate rubric total weight
-    const totalWeight = rubric.reduce((sum, item) => sum + item.weight, 0);
+    if (!rubric || !Array.isArray(rubric)) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Rubric is required and must be an array',
+      });
+    }
+
+    const totalWeight = rubric.reduce((sum, item) => sum + (item.weight || 0), 0);
     if (totalWeight !== 100) {
       return res.status(400).json({
         error: 'validation_error',
@@ -40,10 +50,22 @@ exports.createTask = async (req, res) => {
       linkedin,
       github,
       portfolio,
+      duration,
+      experienceLevel,
+      workArrangement,
+      compensation,
+      mentorship
     });
 
     res.status(201).json(task);
   } catch (err) {
+    console.error('Task Creation Error:', err);
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: Object.values(err.errors).map((e) => e.message).join(', '),
+      });
+    }
     res.status(500).json({
       error: 'server_error',
       message: err.message,

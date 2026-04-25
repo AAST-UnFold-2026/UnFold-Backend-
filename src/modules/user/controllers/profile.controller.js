@@ -97,7 +97,7 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const allowed = ['bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github', 'industry', 'overview', 'website', 'companySize', 'headquarters', 'specialties'];
+    const allowed = ['firstName', 'lastName', 'bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github', 'industry', 'overview', 'website', 'companySize', 'headquarters', 'specialties'];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {

@@ -24,10 +24,13 @@ const taskSchema = new mongoose.Schema(
       enum: [
         'Frontend Development',
         'Backend Development',
-        'UI/UX Design',
+        'Full Stack Development',
+        'AI & Machine Learning',
         'Data Analysis',
-        'Marketing',
+        'Cloud Engineering',
         'Mobile Development',
+        'UI/UX Design',
+        'Marketing',
       ],
     },
     storyPoints: {
@@ -77,6 +80,26 @@ const taskSchema = new mongoose.Schema(
     deadline: {
       type: Date,
       required: true,
+    },
+    duration: {
+      type: String,
+      default: '',
+    },
+    experienceLevel: {
+      type: String,
+      default: '',
+    },
+    workArrangement: {
+      type: String,
+      default: '',
+    },
+    compensation: {
+      type: String,
+      default: '',
+    },
+    mentorship: {
+      type: String,
+      default: '',
     },
     status: {
       type: String,
