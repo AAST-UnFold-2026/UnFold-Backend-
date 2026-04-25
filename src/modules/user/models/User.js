@@ -18,8 +18,8 @@ const userSchema = new mongoose.Schema(
     lastName: { type: String, required: false, trim: true, default: '' },
     email: { type: String, required: true, unique: true, lowercase: true },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ['student', 'professor', 'admin', 'company'], default: 'student' },
-    status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
+    role: { type: String, enum: ['student', 'professor', 'admin', 'company', 'company_member'], default: 'student' },
+    status: { type: String, enum: ['active', 'inactive', 'suspended', 'pending'], default: 'active' },
     profileImage: { type: String, default: null },
     bio: { type: String, default: '', maxlength: 500 },
     title: { type: String, default: '', maxlength: 100 },
@@ -38,6 +38,11 @@ const userSchema = new mongoose.Schema(
     companySize: { type: String, default: '' },
     headquarters: { type: String, default: '' },
     specialties: { type: String, default: '' },
+    // RBAC & Team Member Fields
+    companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    companyRole: { type: String, default: '' },
+    inviteToken: { type: String, default: null },
+    inviteExpires: { type: Date, default: null },
   },
   { timestamps: true }
 );

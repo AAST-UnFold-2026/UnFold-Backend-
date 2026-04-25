@@ -50,7 +50,15 @@ exports.login = async (req, res) => {
       success: true,
       message: 'Logged in',
       token,
-      user: { id: user._id, firstName: user.firstName, lastName: user.lastName, email, role: user.role },
+      user: { 
+        id: user._id, 
+        firstName: user.firstName, 
+        lastName: user.lastName, 
+        email, 
+        role: user.role,
+        companyId: user.companyId || null,
+        companyRole: user.companyRole || ''
+      },
     });
   } catch (error) {
     res.status(500).json({ error: 'server_error', message: error.message });
