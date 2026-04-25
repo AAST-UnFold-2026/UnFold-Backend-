@@ -83,6 +83,12 @@ exports.getProfile = async (req, res) => {
       linkedin: user.linkedin || '',
       github: user.github || '',
       avatarUrl: toAbsoluteUrl(req, user.avatarUrl),
+      industry: user.industry || '',
+      overview: user.overview || '',
+      website: user.website || '',
+      companySize: user.companySize || '',
+      headquarters: user.headquarters || '',
+      specialties: user.specialties || '',
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
@@ -91,7 +97,7 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const allowed = ['bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github'];
+    const allowed = ['bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github', 'industry', 'overview', 'website', 'companySize', 'headquarters', 'specialties'];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
@@ -116,6 +122,12 @@ exports.updateProfile = async (req, res) => {
       linkedin: user.linkedin || '',
       github: user.github || '',
       avatarUrl: toAbsoluteUrl(req, user.avatarUrl),
+      industry: user.industry || '',
+      overview: user.overview || '',
+      website: user.website || '',
+      companySize: user.companySize || '',
+      headquarters: user.headquarters || '',
+      specialties: user.specialties || '',
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });

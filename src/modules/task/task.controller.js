@@ -53,10 +53,11 @@ exports.createTask = async (req, res) => {
 
 exports.getTasks = async (req, res) => {
   try {
-    const { careerField, status } = req.query;
+    const { careerField, status, companyId } = req.query;
     const filter = {};
     if (careerField) filter.careerField = careerField;
     if (status) filter.status = status;
+    if (companyId) filter.companyId = companyId;
 
     const tasks = await Task.find(filter).populate('companyId', 'firstName lastName avatarUrl');
     res.json(tasks);

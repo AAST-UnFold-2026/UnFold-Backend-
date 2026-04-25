@@ -14,9 +14,8 @@ const rankCtrl = require('../controllers/rank.controller');
 const languagesCtrl = require('../controllers/languages.controller');
 const militaryCtrl = require('../controllers/military.controller');
 
-// All profile routes require authentication + student role
+// All profile routes require authentication
 router.use(protect);
-router.use(authorize('student'));
 
 // Multer error handler
 const handleUpload = (req, res, next) => {
@@ -34,58 +33,58 @@ const handleUpload = (req, res, next) => {
   });
 };
 
-// ── Profile (contact + avatar) ──
-router.get('/', profileCtrl.getProfile);
-router.put('/', profileCtrl.updateProfile);
-router.post('/avatar', handleUpload, profileCtrl.uploadAvatar);
-router.delete('/avatar', profileCtrl.deleteAvatar);
+// ── Profile (contact + avatar) — accessible by both students and companies ──
+router.get('/', authorize('student', 'company'), profileCtrl.getProfile);
+router.put('/', authorize('student', 'company'), profileCtrl.updateProfile);
+router.post('/avatar', authorize('student', 'company'), handleUpload, profileCtrl.uploadAvatar);
+router.delete('/avatar', authorize('student', 'company'), profileCtrl.deleteAvatar);
 
-// ── Skills ──
-router.get('/skills', skillsCtrl.getSkills);
-router.put('/skills', skillsCtrl.updateSkills);
+// ── Skills (student only) ──
+router.get('/skills', authorize('student'), skillsCtrl.getSkills);
+router.put('/skills', authorize('student'), skillsCtrl.updateSkills);
 
-// ── Profile Projects (ATS fallback) ──
-router.get('/projects', profileCtrl.getProjects);
-router.put('/projects', profileCtrl.updateProjects);
+// ── Profile Projects (student only) ──
+router.get('/projects', authorize('student'), profileCtrl.getProjects);
+router.put('/projects', authorize('student'), profileCtrl.updateProjects);
 
-// ── Education ──
-router.get('/education', educationCtrl.getEducation);
-router.put('/education', educationCtrl.updateEducation);
-router.delete('/education/:id', educationCtrl.deleteEducation);
+// ── Education (student only) ──
+router.get('/education', authorize('student'), educationCtrl.getEducation);
+router.put('/education', authorize('student'), educationCtrl.updateEducation);
+router.delete('/education/:id', authorize('student'), educationCtrl.deleteEducation);
 
-// ── Experience ──
-router.get('/experience', experienceCtrl.getExperience);
-router.put('/experience', experienceCtrl.updateExperience);
-router.delete('/experience/:id', experienceCtrl.deleteExperience);
+// ── Experience (student only) ──
+router.get('/experience', authorize('student'), experienceCtrl.getExperience);
+router.put('/experience', authorize('student'), experienceCtrl.updateExperience);
+router.delete('/experience/:id', authorize('student'), experienceCtrl.deleteExperience);
 
-// ── Courses ──
-router.get('/courses', coursesCtrl.getCourses);
-router.put('/courses', coursesCtrl.updateCourses);
-router.delete('/courses/:id', coursesCtrl.deleteCourse);
+// ── Courses (student only) ──
+router.get('/courses', authorize('student'), coursesCtrl.getCourses);
+router.put('/courses', authorize('student'), coursesCtrl.updateCourses);
+router.delete('/courses/:id', authorize('student'), coursesCtrl.deleteCourse);
 
-// ── Volunteering ──
-router.get('/volunteering', volunteeringCtrl.getVolunteering);
-router.put('/volunteering', volunteeringCtrl.updateVolunteering);
-router.delete('/volunteering/:id', volunteeringCtrl.deleteVolunteering);
+// ── Volunteering (student only) ──
+router.get('/volunteering', authorize('student'), volunteeringCtrl.getVolunteering);
+router.put('/volunteering', authorize('student'), volunteeringCtrl.updateVolunteering);
+router.delete('/volunteering/:id', authorize('student'), volunteeringCtrl.deleteVolunteering);
 
-// ── Certifications ──
-router.get('/certifications', certsCtrl.getCertifications);
-router.put('/certifications', certsCtrl.updateCertifications);
-router.delete('/certifications/:id', certsCtrl.deleteCertification);
+// ── Certifications (student only) ──
+router.get('/certifications', authorize('student'), certsCtrl.getCertifications);
+router.put('/certifications', authorize('student'), certsCtrl.updateCertifications);
+router.delete('/certifications/:id', authorize('student'), certsCtrl.deleteCertification);
 
-// ── Languages ──
-router.get('/languages', languagesCtrl.getLanguages);
-router.post('/languages', languagesCtrl.createLanguage);
-router.put('/languages', languagesCtrl.updateLanguages);
+// ── Languages (student only) ──
+router.get('/languages', authorize('student'), languagesCtrl.getLanguages);
+router.post('/languages', authorize('student'), languagesCtrl.createLanguage);
+router.put('/languages', authorize('student'), languagesCtrl.updateLanguages);
 
-// ── Military ──
-router.get('/military', militaryCtrl.getMilitary);
-router.post('/military', militaryCtrl.createMilitary);
-router.put('/military', militaryCtrl.updateMilitary);
+// ── Military (student only) ──
+router.get('/military', authorize('student'), militaryCtrl.getMilitary);
+router.post('/military', authorize('student'), militaryCtrl.createMilitary);
+router.put('/military', authorize('student'), militaryCtrl.updateMilitary);
 
-// ── Rank ──
-router.get('/rank', rankCtrl.getRank);
-router.post('/rank/increment', rankCtrl.incrementRank);
-router.post('/rank/reset', rankCtrl.resetRank);
+// ── Rank (student only) ──
+router.get('/rank', authorize('student'), rankCtrl.getRank);
+router.post('/rank/increment', authorize('student'), rankCtrl.incrementRank);
+router.post('/rank/reset', authorize('student'), rankCtrl.resetRank);
 
 module.exports = router;

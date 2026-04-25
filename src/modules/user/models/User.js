@@ -31,6 +31,13 @@ const userSchema = new mongoose.Schema(
     skills: { type: [String], default: [] },
     projects: { type: [profileProjectSchema], default: [] },
     completedTasks: { type: Number, default: 0 },
+    // Company Profile Fields
+    industry: { type: String, default: '' },
+    overview: { type: String, default: '' },
+    website: { type: String, default: '' },
+    companySize: { type: String, default: '' },
+    headquarters: { type: String, default: '' },
+    specialties: { type: String, default: '' },
   },
   { timestamps: true }
 );
