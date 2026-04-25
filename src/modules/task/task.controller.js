@@ -1,4 +1,5 @@
 const Task = require('./task.model');
+const Application = require('./application.model');
 
 const storyPointsToDifficulty = {
   1: -2,
@@ -129,6 +130,62 @@ exports.deleteTask = async (req, res) => {
 
     await task.deleteOne();
     res.json({ message: 'Task deleted successfully' });
+  } catch (err) {
+    res.status(500).json({
+      error: 'server_error',
+      message: err.message,
+    });
+  }
+};
+
+exports.applyToTask = async (req, res) => {
+  try {
+    const taskId = req.params.id;
+    const studentId = req.user.id;
+
+    // Check if task exists
+    const task = await Task.findById(taskId);
+    if (!task) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Task not found',
+      });
+    }
+
+    // Check if already applied
+    const existing = await Application.findOne({ taskId, studentId });
+    if (existing) {
+      return res.status(400).json({
+        error: 'already_applied',
+        message: 'You have already applied for this task',
+      });
+    }
+
+    const application = await Application.create({
+      taskId,
+      studentId,
+    });
+
+    res.status(201).json(application);
+  } catch (err) {
+    res.status(500).json({
+      error: 'server_error',
+      message: err.message,
+    });
+  }
+};
+
+exports.getAppliedTasks = async (req, res) => {
+  try {
+    const studentId = req.user.id;
+    const applications = await Application.find({ studentId })
+      .populate({
+        path: 'taskId',
+        populate: { path: 'companyId', select: 'firstName lastName avatarUrl' }
+      })
+      .sort({ createdAt: -1 });
+
+    res.json(applications);
   } catch (err) {
     res.status(500).json({
       error: 'server_error',

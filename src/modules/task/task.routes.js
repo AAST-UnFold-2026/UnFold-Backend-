@@ -5,7 +5,9 @@ const taskCtrl = require('./task.controller');
 
 // Public routes (or student routes)
 router.get('/', protect, taskCtrl.getTasks);
+router.get('/applied', protect, taskCtrl.getAppliedTasks);
 router.get('/:id', protect, taskCtrl.getTaskById);
+router.post('/:id/apply', protect, authorize('student'), taskCtrl.applyToTask);
 
 // Company only routes
 router.post('/', protect, authorize('company'), taskCtrl.createTask);
