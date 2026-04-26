@@ -14,9 +14,12 @@ const rankCtrl = require('../controllers/rank.controller');
 const uploadCv = require('../../../middleware/uploadCv');
 const languagesCtrl = require('../controllers/languages.controller');
 const militaryCtrl = require('../controllers/military.controller');
+const publicCtrl = require('../controllers/public-profile.controller');
 
 // All profile routes require authentication
 router.use(protect);
+
+router.get('/public/:id', authorize('company', 'company_member'), publicCtrl.getPublicProfile);
 
 // Multer error handler
 const handleUpload = (req, res, next) => {

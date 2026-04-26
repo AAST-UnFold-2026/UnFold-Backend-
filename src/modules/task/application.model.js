@@ -39,10 +39,31 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    education: { type: String },
+    experiences: [
+      {
+        role: String,
+        company: String,
+        duration: String,
+        description: String,
+        skills: [String]
+      }
+    ],
+    certifications: [
+      {
+        name: String,
+        status: String
+      }
+    ],
     feedback: {
       type: String,
       default: '',
     },
+    customResponses: {
+      type: Map,
+      of: mongoose.Schema.Types.Mixed,
+      default: {}
+    }
   },
   { timestamps: true }
 );

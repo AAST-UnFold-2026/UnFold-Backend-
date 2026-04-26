@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Task = require('./task.model');
 const Application = require('./application.model');
+const User = require('../user/models/User');
 
 const storyPointsToDifficulty = {
   1: -2,
@@ -14,7 +16,8 @@ exports.createTask = async (req, res) => {
     const {
       title, description, careerField, storyPoints, tags, rubric, deadline,
       education = '', certifications = '', languages = '', linkedin = '', github = '', portfolio = '',
-      duration = '', experienceLevel = '', workArrangement = '', compensation = '', mentorship = ''
+      duration = '', experienceLevel = '', workArrangement = '', compensation = '', mentorship = '',
+      customFields = []
     } = req.body;
 
     // Validate rubric total weight
@@ -35,8 +38,10 @@ exports.createTask = async (req, res) => {
 
     const irtDifficulty = storyPointsToDifficulty[storyPoints] || 0;
 
+    const rootCompanyId = req.user.companyId || req.user.id;
     const task = await Task.create({
-      companyId: req.user.id,
+      companyId: rootCompanyId,
+      creatorId: req.user.id, // Store who actually created it
       title,
       description,
       careerField,
@@ -55,7 +60,8 @@ exports.createTask = async (req, res) => {
       experienceLevel,
       workArrangement,
       compensation,
-      mentorship
+      mentorship,
+      customFields
     });
 
     res.status(201).json(task);
@@ -76,14 +82,48 @@ exports.createTask = async (req, res) => {
 
 exports.getTasks = async (req, res) => {
   try {
-    const { careerField, status, companyId } = req.query;
+    const { careerField, status, companyId, search, sort } = req.query;
     const filter = {};
-    if (careerField) filter.careerField = careerField;
-    if (status) filter.status = status;
+    if (careerField && careerField !== 'All') filter.careerField = careerField;
+    if (status && status !== 'All') filter.status = status;
     if (companyId) filter.companyId = companyId;
+    
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { careerField: { $regex: search, $options: 'i' } }
+      ];
+    }
 
-    const tasks = await Task.find(filter).populate('companyId', 'firstName lastName avatarUrl');
-    res.json(tasks);
+    let query = Task.find(filter).populate('companyId', 'firstName lastName avatarUrl').lean();
+
+    // Database-level sorting for basic fields
+    if (sort === 'newest') query = query.sort({ createdAt: -1 });
+    else if (sort === 'oldest') query = query.sort({ createdAt: 1 });
+    else if (sort === 'difficulty_high') query = query.sort({ storyPoints: -1 });
+    else if (sort === 'difficulty_low') query = query.sort({ storyPoints: 1 });
+
+    const tasks = await query;
+    
+    // Enrich with application counts
+    let enrichedTasks = await Promise.all(tasks.map(async (task) => {
+      const count = await Application.countDocuments({ taskId: new mongoose.Types.ObjectId(task._id) });
+      return { ...task, applicationsCount: count || 0 };
+    }));
+
+    // Post-processing sort for 'impact' (calculated field)
+    if (sort === 'impact') {
+      enrichedTasks.sort((a, b) => {
+        // Impact = volume (primary) + complexity (secondary)
+        if (b.applicationsCount !== a.applicationsCount) {
+          return b.applicationsCount - a.applicationsCount;
+        }
+        return b.storyPoints - a.storyPoints;
+      });
+    }
+
+    res.json(enrichedTasks);
   } catch (err) {
     res.status(500).json({
       error: 'server_error',
@@ -110,6 +150,34 @@ exports.getTaskById = async (req, res) => {
   }
 };
 
+exports.updateTask = async (req, res) => {
+  try {
+    const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
+
+    const rootCompanyId = req.user.companyId || req.user.id;
+    if (task.companyId.toString() !== rootCompanyId.toString()) {
+      return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
+    }
+
+    if (req.body.rubric) {
+      const totalWeight = req.body.rubric.reduce((sum, item) => sum + (item.weight || 0), 0);
+      if (totalWeight !== 100) {
+        return res.status(400).json({ error: 'validation_error', message: 'Total rubric weight must equal 100%' });
+      }
+    }
+
+    if (req.body.storyPoints) {
+      req.body.irtDifficulty = storyPointsToDifficulty[req.body.storyPoints] || 0;
+    }
+
+    const updatedTask = await Task.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+    res.json(updatedTask);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
 exports.deleteTask = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
@@ -120,8 +188,9 @@ exports.deleteTask = async (req, res) => {
       });
     }
 
-    // Only the company that created the task can delete it
-    if (task.companyId.toString() !== req.user.id) {
+    // Auth check: Must be company owner or member of the same company
+    const rootCompanyId = req.user.companyId || req.user.id;
+    if (task.companyId.toString() !== rootCompanyId.toString()) {
       return res.status(403).json({
         error: 'forbidden',
         message: 'You are not authorized to delete this task',
@@ -144,7 +213,9 @@ exports.applyToTask = async (req, res) => {
     const studentId = req.user.id;
     const {
       firstName, lastName, email, phone, bio, cvUrl,
-      linkedin, github, portfolio, yearsOfExperience, availability
+      linkedin, github, portfolio, yearsOfExperience, availability,
+      education, experiences, certifications,
+      customResponses = {}
     } = req.body;
 
     if (!firstName || !lastName || !email) {
@@ -186,6 +257,10 @@ exports.applyToTask = async (req, res) => {
       portfolio,
       yearsOfExperience,
       availability,
+      education,
+      experiences,
+      certifications,
+      customResponses
     });
 
     res.status(201).json(application);
@@ -213,5 +288,134 @@ exports.getAppliedTasks = async (req, res) => {
       error: 'server_error',
       message: err.message,
     });
+  }
+};
+
+exports.getCompanyApplications = async (req, res) => {
+  try {
+    // Determine the root company ID (for both owners and members)
+    const rootCompanyId = req.user.companyId || req.user.id;
+    
+    // Find all team members associated with this company (including the owner)
+    const teamMembers = await User.find({ 
+      $or: [
+        { _id: rootCompanyId },
+        { companyId: rootCompanyId }
+      ]
+    }).select('_id');
+    
+    const teamMemberIds = teamMembers.map(m => m._id);
+
+    // Find all tasks created by ANY team member
+    const tasks = await Task.find({ companyId: { $in: teamMemberIds } });
+    const taskIds = tasks.map(t => t._id);
+
+    // Find all applications for these tasks
+    const applications = await Application.find({ taskId: { $in: taskIds } })
+      .populate('taskId', 'title careerField')
+      .populate('studentId', 'firstName lastName avatarUrl email linkedin github cvUrl bio phone')
+      .sort({ createdAt: -1 });
+
+    // Enrich with deep profile data if snapshot is incomplete
+    const Education = require('../user/models/Education');
+    const enrichedApplications = await Promise.all(applications.map(async (app) => {
+      const appObj = app.toObject();
+      const studentId = (appObj.studentId?._id || appObj.studentId);
+      
+      if (studentId) {
+        const fallbackFields = ['firstName', 'lastName', 'email', 'phone', 'bio', 'cvUrl', 'linkedin', 'github'];
+        const studentProfile = app.studentId && typeof app.studentId === 'object' ? app.studentId : null;
+        
+        for (const field of fallbackFields) {
+          if (!appObj[field] && studentProfile && studentProfile[field]) {
+            appObj[field] = studentProfile[field];
+          }
+        }
+
+        if (!appObj.education) {
+          const edu = await Education.findOne({ userId: studentId }).sort({ startYear: -1 });
+          if (edu) {
+            appObj.education = `${edu.degree} in ${edu.fieldOfStudy} @ ${edu.school}`;
+          }
+        }
+      }
+      return appObj;
+    }));
+
+    res.json(enrichedApplications);
+  } catch (err) {
+    console.error('getCompanyApplications Error:', err);
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.getTaskApplications = async (req, res) => {
+  try {
+    const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
+
+    // Check if user belongs to the company
+    if (task.companyId.toString() !== (req.user.companyId || req.user.id)) {
+      return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
+    }
+
+    const applications = await Application.find({ taskId: req.params.id })
+      .populate('studentId', 'firstName lastName avatarUrl email linkedin github cvUrl bio phone')
+      .sort({ createdAt: -1 });
+
+    // Enrich with deep profile data if snapshot is incomplete
+    const Education = require('../user/models/Education');
+    const enrichedApplications = await Promise.all(applications.map(async (app) => {
+      const appObj = app.toObject();
+      const studentId = (appObj.studentId?._id || appObj.studentId);
+      
+      if (studentId) {
+        const fallbackFields = ['firstName', 'lastName', 'email', 'phone', 'bio', 'cvUrl', 'linkedin', 'github'];
+        const studentProfile = app.studentId && typeof app.studentId === 'object' ? app.studentId : null;
+        
+        for (const field of fallbackFields) {
+          if (!appObj[field] && studentProfile && studentProfile[field]) {
+            appObj[field] = studentProfile[field];
+          }
+        }
+
+        if (!appObj.education) {
+          const edu = await Education.findOne({ userId: studentId }).sort({ startYear: -1 });
+          if (edu) {
+            appObj.education = `${edu.degree} in ${edu.fieldOfStudy} @ ${edu.school}`;
+          }
+        }
+      }
+      return appObj;
+    }));
+
+    res.json(enrichedApplications);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.updateApplicationStatus = async (req, res) => {
+  try {
+    const { status, feedback } = req.body;
+    if (!['Accepted', 'Rejected'].includes(status)) {
+      return res.status(400).json({ error: 'validation_error', message: 'Invalid status' });
+    }
+
+    const application = await Application.findById(req.params.id).populate('taskId');
+    if (!application) return res.status(404).json({ error: 'not_found', message: 'Application not found' });
+
+    // Auth check: Must be company owner or member of the same company
+    if (application.taskId.companyId.toString() !== (req.user.companyId || req.user.id)) {
+      return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
+    }
+
+    application.status = status;
+    if (feedback) application.feedback = feedback;
+    await application.save();
+
+    res.json(application);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
   }
 };

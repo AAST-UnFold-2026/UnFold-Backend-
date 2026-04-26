@@ -7,6 +7,11 @@ const taskSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    creatorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
     title: {
       type: String,
       required: true,
@@ -106,6 +111,13 @@ const taskSchema = new mongoose.Schema(
       enum: ['open', 'closed'],
       default: 'open',
     },
+    customFields: [
+      {
+        label: { type: String, required: true },
+        fieldType: { type: String, enum: ['text', 'textarea', 'link', 'file'], required: true },
+        required: { type: Boolean, default: true }
+      }
+    ]
   },
   { timestamps: true }
 );

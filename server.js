@@ -21,7 +21,15 @@ if (!fs.existsSync(cvsDir)) fs.mkdirSync(cvsDir, { recursive: true });
 
 // ── Global middleware ──
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      "frame-ancestors": ["'self'", "http://localhost:3000"],
+      "img-src": ["'self'", "data:", "blob:", "http://localhost:5001"],
+    },
+  },
+  frameguard: false, // Allow iframing (controlled by frame-ancestors)
 }));
 app.use(cors({
   origin: true, // Reflect request origin
