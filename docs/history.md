@@ -2,6 +2,16 @@
 
 Append new entries at the top. Keep entries short and explain why.
 
+## 2026-04-26 - Cascading deletes and validation updates
+
+- **2026-04-26**: Implemented cascading deletion middleware in `User` model to clean up related student data (Experience, Education, etc.).
+- **2026-04-26**: Relaxed validation in `Military` controller to allow for flexible profile onboarding.
+- **2026-04-25**: Audited all controllers for consistent error response shapes.
+
+Why:
+- Ensure database integrity during user lifecycle management.
+- Improve UX by reducing friction in initial profile data entry.
+
 ## 2026-04-22 - HyperSaaS documentation baseline
 
 - Added backend `CLAUDE.md` with strict agent rules and quality gates.

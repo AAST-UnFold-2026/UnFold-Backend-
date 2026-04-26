@@ -62,7 +62,7 @@ const validateMilitary = (military) => {
       errors.push({ index, field: 'rank', message: 'Rank is required' });
     }
 
-    if (!entry.startMonth || !ALLOWED_MONTHS.includes(entry.startMonth)) {
+    if (entry.startMonth && !ALLOWED_MONTHS.includes(entry.startMonth)) {
       errors.push({ index, field: 'startMonth', message: 'Invalid start month' });
     }
 

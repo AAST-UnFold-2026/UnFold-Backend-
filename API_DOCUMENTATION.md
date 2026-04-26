@@ -21,12 +21,14 @@
 7. [Profile — Courses](#7-profile--courses)
 8. [Profile — Volunteering](#8-profile--volunteering)
 9. [Profile — Certifications](#9-profile--certifications)
-10. [Profile — Rank / Gamification](#10-profile--rank--gamification)
-11. [Users (Admin)](#11-users-admin)
-12. [Projects](#12-projects)
-13. [Error Responses](#13-error-responses)
-14. [Database Models](#14-database-models)
-15. [localStorage → API Mapping](#15-localstorage--api-mapping)
+11. [Profile — Languages](#11-profile--languages)
+12. [Profile — Military](#12-profile--military)
+13. [Profile — Rank / Gamification](#13-profile--rank--gamification)
+14. [Users (Admin)](#14-users-admin)
+15. [Projects](#15-projects)
+16. [Error Responses](#16-error-responses)
+17. [Database Models](#17-database-models)
+18. [localStorage → API Mapping](#18-localstorage--api-mapping)
 
 ---
 
@@ -605,7 +607,61 @@ Replaces the full experience array.
 
 ---
 
-## 10. Profile — Rank / Gamification
+## 11. Profile — Languages
+
+### GET `/api/profile/languages`
+**Response `200`:**
+```json
+{
+  "success": true,
+  "languages": [
+    { "language": "English", "proficiency": "fluent" }
+  ]
+}
+```
+
+### POST `/api/profile/languages`
+Creates a single language entry.
+**Request body:**
+```json
+{
+  "language": "Arabic",
+  "proficiency": "native"
+}
+```
+
+### PUT `/api/profile/languages`
+Replaces all languages.
+**Request body:** `{ "languages": [...] }`
+
+---
+
+## 12. Profile — Military
+
+### GET `/api/profile/military`
+**Response `200`:** `{ "success": true, "military": [...] }`
+
+### POST `/api/profile/military`
+Bulk saves military service entries.
+**Request body:**
+```json
+{
+  "military": [
+    {
+      "branch": "Army",
+      "rank": "Soldier",
+      "startMonth": "January",
+      "startYear": "2024"
+    }
+  ]
+}
+```
+*Note: endMonth/endYear are optional. startMonth must be full month name.*
+
+---
+
+
+## 13. Profile — Rank / Gamification
 
 ### GET `/api/profile/rank`
 
@@ -658,7 +714,7 @@ Resets `completedTasks` to 0.
 
 ---
 
-## 11. Users (Admin)
+## 14. Users (Admin)
 
 Base path: `/api/users`
 
@@ -711,7 +767,18 @@ Updates a user. Only the user themselves or an admin can update.
 
 ---
 
-## 12. Projects
+### DELETE `/api/users/:id` (Planned)
+
+**Status:** Underlying Logic Implemented.
+
+While the route is not yet publicly exposed to prevent accidental data loss, the backend already includes **cascading delete** middleware. Deleting a user will automatically purge all related records from:
+- `Education`, `Experience`, `Certification`, `Course`, `Volunteering`, `Language`, `Military`.
+
+---
+
+---
+
+## 15. Projects
 
 Base path: `/api/projects`  
 **Auth required:** Yes (Bearer token)
@@ -778,7 +845,7 @@ Updates a project.
 
 ---
 
-## 13. Error Responses
+## 16. Error Responses
 
 All errors follow this shape:
 
@@ -801,7 +868,7 @@ All errors follow this shape:
 
 ---
 
-## 14. Database Models
+## 17. Database Models
 
 ### User (extended)
 
@@ -908,7 +975,7 @@ All errors follow this shape:
 
 ---
 
-## 15. localStorage → API Mapping
+## 18. localStorage → API Mapping
 
 | localStorage Key   | API Endpoint                    | Method |
 |--------------------|---------------------------------|--------|

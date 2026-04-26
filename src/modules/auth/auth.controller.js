@@ -1,4 +1,5 @@
 const User = require('../user/models/User');
+const Education = require('../user/models/Education');
 const jwt = require('jsonwebtoken');
 
 const generateToken = (id) => {
@@ -7,7 +8,11 @@ const generateToken = (id) => {
 
 exports.register = async (req, res) => {
   try {
-    const { firstName, lastName, email, password, passwordConfirm, role } = req.body;
+    const { 
+      firstName, lastName, email, password, passwordConfirm, role,
+      title, location, phone, linkedin, github, bio, school, skills, projects 
+    } = req.body;
+    
     if (!firstName || !email || !password) {
       return res.status(400).json({ error: 'validation_error', message: 'All fields required' });
     }
@@ -18,7 +23,38 @@ exports.register = async (req, res) => {
     if (userExists) {
       return res.status(400).json({ error: 'validation_error', message: 'Email already registered' });
     }
-    const user = await User.create({ firstName, lastName, email, password, role });
+
+    // Create user with profile fields
+    const user = await User.create({ 
+      firstName, lastName, email, password, role,
+      title: title || '',
+      location: location || '',
+      phone: phone || '',
+      linkedin: linkedin || '',
+      github: github || '',
+      bio: bio || '',
+      skills: Array.isArray(skills) ? skills : [],
+      projects: Array.isArray(projects) ? projects : []
+    });
+
+    // Create education if provided
+    if (school) {
+      await Education.create({
+        userId: user._id,
+        school: school,
+        degree: '',
+        fieldOfStudy: '',
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        grade: '',
+        activities: '',
+        description: '',
+        skills: []
+      });
+    }
+
     const token = generateToken(user._id);
     res.status(201).json({
       success: true,
@@ -102,4 +138,8 @@ exports.updatePassword = async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'server_error', message: error.message });
   }
+};
+
+exports.logout = async (req, res) => {
+  res.status(200).json({ success: true, message: 'Logged out successfully' });
 };

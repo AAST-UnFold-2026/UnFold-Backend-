@@ -63,4 +63,31 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
+// Cascading delete
+userSchema.pre('findOneAndDelete', async function (next) {
+  const userId = this.getQuery()._id;
+  try {
+    const Education = mongoose.model('Education');
+    const Experience = mongoose.model('Experience');
+    const Certification = mongoose.model('Certification');
+    const Course = mongoose.model('Course');
+    const Volunteering = mongoose.model('Volunteering');
+    const Language = mongoose.model('Language');
+    const Military = mongoose.model('Military');
+
+    await Promise.all([
+      Education.deleteMany({ userId }),
+      Experience.deleteMany({ userId }),
+      Certification.deleteMany({ userId }),
+      Course.deleteMany({ userId }),
+      Volunteering.deleteMany({ userId }),
+      Language.deleteMany({ userId }),
+      Military.deleteMany({ userId }),
+    ]);
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 module.exports = mongoose.model('User', userSchema);
