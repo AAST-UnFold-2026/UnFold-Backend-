@@ -14,10 +14,10 @@ const errorHandler = require('./src/middleware/errorHandler');
 const app = express();
 
 // ── Ensure upload directories exist ──
-const uploadsDir = path.join(__dirname, 'uploads', 'avatars');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+const avatarsDir = path.join(__dirname, 'uploads', 'avatars');
+const cvsDir = path.join(__dirname, 'uploads', 'cvs');
+if (!fs.existsSync(avatarsDir)) fs.mkdirSync(avatarsDir, { recursive: true });
+if (!fs.existsSync(cvsDir)) fs.mkdirSync(cvsDir, { recursive: true });
 
 // ── Global middleware ──
 app.use(helmet({

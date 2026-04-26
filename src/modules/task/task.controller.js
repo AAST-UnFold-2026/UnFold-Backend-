@@ -11,7 +11,7 @@ const storyPointsToDifficulty = {
 
 exports.createTask = async (req, res) => {
   try {
-    const { 
+    const {
       title, description, careerField, storyPoints, tags, rubric, deadline,
       education = '', certifications = '', languages = '', linkedin = '', github = '', portfolio = '',
       duration = '', experienceLevel = '', workArrangement = '', compensation = '', mentorship = ''
@@ -142,6 +142,17 @@ exports.applyToTask = async (req, res) => {
   try {
     const taskId = req.params.id;
     const studentId = req.user.id;
+    const {
+      firstName, lastName, email, phone, bio, cvUrl,
+      linkedin, github, portfolio, yearsOfExperience, availability
+    } = req.body;
+
+    if (!firstName || !lastName || !email) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'First name, last name, and email are required for the application.',
+      });
+    }
 
     // Check if task exists
     const task = await Task.findById(taskId);
@@ -164,6 +175,17 @@ exports.applyToTask = async (req, res) => {
     const application = await Application.create({
       taskId,
       studentId,
+      firstName,
+      lastName,
+      email,
+      phone,
+      bio,
+      cvUrl,
+      linkedin,
+      github,
+      portfolio,
+      yearsOfExperience,
+      availability,
     });
 
     res.status(201).json(application);

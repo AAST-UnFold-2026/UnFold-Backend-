@@ -11,6 +11,7 @@ const coursesCtrl = require('../controllers/courses.controller');
 const volunteeringCtrl = require('../controllers/volunteering.controller');
 const certsCtrl = require('../controllers/certifications.controller');
 const rankCtrl = require('../controllers/rank.controller');
+const uploadCv = require('../../../middleware/uploadCv');
 const languagesCtrl = require('../controllers/languages.controller');
 const militaryCtrl = require('../controllers/military.controller');
 
@@ -33,11 +34,28 @@ const handleUpload = (req, res, next) => {
   });
 };
 
+const handleCvUpload = (req, res, next) => {
+  uploadCv.single('cv')(req, res, (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ error: 'file_too_large', message: 'CV file must be 10 MB or smaller' });
+      }
+      if (err.status === 422) {
+        return res.status(422).json({ error: 'invalid_file_type', message: err.message });
+      }
+      return res.status(500).json({ error: 'upload_error', message: err.message });
+    }
+    next();
+  });
+};
+
 // ── Profile (contact + avatar) — accessible by both students and companies ──
 router.get('/', authorize('student', 'company'), profileCtrl.getProfile);
 router.put('/', authorize('student', 'company'), profileCtrl.updateProfile);
 router.post('/avatar', authorize('student', 'company'), handleUpload, profileCtrl.uploadAvatar);
 router.delete('/avatar', authorize('student', 'company'), profileCtrl.deleteAvatar);
+router.post('/cv', authorize('student'), handleCvUpload, profileCtrl.uploadCv);
+router.delete('/cv', authorize('student'), profileCtrl.deleteCv);
 
 // ── Skills (student only) ──
 router.get('/skills', authorize('student'), skillsCtrl.getSkills);

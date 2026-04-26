@@ -89,6 +89,7 @@ exports.getProfile = async (req, res) => {
       companySize: user.companySize || '',
       headquarters: user.headquarters || '',
       specialties: user.specialties || '',
+      cvUrl: toAbsoluteUrl(req, user.cvUrl),
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
@@ -128,6 +129,7 @@ exports.updateProfile = async (req, res) => {
       companySize: user.companySize || '',
       headquarters: user.headquarters || '',
       specialties: user.specialties || '',
+      cvUrl: toAbsoluteUrl(req, user.cvUrl),
     });
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
@@ -160,6 +162,40 @@ exports.deleteAvatar = async (req, res) => {
       const oldPath = path.join(__dirname, '..', '..', '..', '..', user.avatarUrl);
       if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
       user.avatarUrl = null;
+      await user.save();
+    }
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.uploadCv = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'validation_error', message: 'No CV file provided' });
+    }
+    const cvUrl = `/uploads/cvs/${req.file.filename}`;
+    const user = await User.findById(req.user.id);
+    if (user.cvUrl) {
+      const oldPath = path.join(__dirname, '..', '..', '..', '..', user.cvUrl);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    user.cvUrl = cvUrl;
+    await user.save();
+    res.json({ cvUrl: toAbsoluteUrl(req, cvUrl) });
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.deleteCv = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (user.cvUrl) {
+      const oldPath = path.join(__dirname, '..', '..', '..', '..', user.cvUrl);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      user.cvUrl = null;
       await user.save();
     }
     res.status(204).send();

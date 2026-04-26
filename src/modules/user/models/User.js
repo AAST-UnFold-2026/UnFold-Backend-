@@ -38,6 +38,7 @@ const userSchema = new mongoose.Schema(
     companySize: { type: String, default: '' },
     headquarters: { type: String, default: '' },
     specialties: { type: String, default: '' },
+    cvUrl: { type: String, default: '' },
     // RBAC & Team Member Fields
     companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     companyRole: { type: String, default: '' },

@@ -21,6 +21,19 @@ const applicationSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    // Captured student details at time of application
+    firstName: { type: String, required: true },
+    lastName: { type: String, required: true },
+    email: { type: String, required: true },
+    phone: { type: String },
+    bio: { type: String },
+    cvUrl: { type: String },
+    // Professional Links & Metadata
+    linkedin: { type: String },
+    github: { type: String },
+    portfolio: { type: String },
+    yearsOfExperience: { type: Number },
+    availability: { type: String },
     // Optional: add fields for student's submission (e.g., repo URL, notes)
     submissionUrl: {
       type: String,
