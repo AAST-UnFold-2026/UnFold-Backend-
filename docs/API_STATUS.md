@@ -9,6 +9,7 @@ This document tracks the implementation status of all backend endpoints, disting
 | `/api/auth/login` | POST | ✅ Implemented | Returns JWT and user session. |
 | `/api/auth/me` | GET | ✅ Implemented | Context retrieval. |
 | `/api/auth/check-email` | POST | ✅ Implemented | Availability check. |
+| `/api/auth/logout` | POST | ✅ Implemented | Session termination. |
 | `/api/auth/update-password` | PUT | ✅ Implemented | Security update. |
 
 ## 2. Student Profile (Contact & Socials)
@@ -29,7 +30,7 @@ This document tracks the implementation status of all backend endpoints, disting
 | `/api/profile/courses` | GET/PUT/DEL| ✅ Implemented | |
 | `/api/profile/volunteering` | GET/PUT/DEL| ✅ Implemented | |
 | `/api/profile/languages` | GET/POST/PUT| ✅ Implemented | Full language/proficiency support. |
-| `/api/profile/military` | GET/POST/PUT| 🏗️ Partial | **Logic Implemented.** Validation relaxed. Needs full frontend form integration. |
+| `/api/profile/military` | GET/POST/PUT| ✅ Implemented | Simplified status model (Completed, Exempted, Postponed). |
 
 ## 4. Administration & Future Endpoints
 | Endpoint | Method | Status | Notes |

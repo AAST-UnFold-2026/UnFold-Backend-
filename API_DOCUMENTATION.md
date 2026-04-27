@@ -99,7 +99,16 @@ Creates a new user account.
   "lastName": "Doe",
   "email": "john@example.com",
   "password": "secret123",
-  "passwordConfirm": "secret123"
+  "passwordConfirm": "secret123",
+  "projects": [
+    {
+      "name": "UnFold",
+      "description": "Career platform",
+      "technologies": ["Next.js", "Express"],
+      "url": "https://github.com/...",
+      "liveUrl": "https://unfold.app"
+    }
+  ]
 }
 ```
 
@@ -165,6 +174,22 @@ Returns the currently authenticated user.
   "success": true,
   "user": { "...full user object..." }
 }
+
+---
+
+### POST `/api/auth/logout`
+
+Invalidates the session (client-side token removal is still required).
+
+**Auth required:** Yes
+
+**Response `200`:**
+```json
+{
+  "success": true,
+  "message": "Logged out successfully"
+}
+```
 ```
 
 ---
@@ -211,7 +236,8 @@ Updates contact/bio fields.
   "phone": "+201234567890",
   "email": "john@example.com",
   "linkedin": "https://linkedin.com/in/johndoe",
-  "github": "https://github.com/johndoe"
+  "github": "https://github.com/johndoe",
+  "projects": []
 }
 ```
 
@@ -639,24 +665,24 @@ Replaces all languages.
 ## 12. Profile — Military
 
 ### GET `/api/profile/military`
-**Response `200`:** `{ "success": true, "military": [...] }`
+Returns the current military status.
+**Response `200`:** 
+```json
+{ 
+  "success": true, 
+  "military": { "status": "Completed" } 
+}
+```
 
 ### POST `/api/profile/military`
-Bulk saves military service entries.
+Updates the military status.
 **Request body:**
 ```json
 {
-  "military": [
-    {
-      "branch": "Army",
-      "rank": "Soldier",
-      "startMonth": "January",
-      "startYear": "2024"
-    }
-  ]
+  "status": "Completed"
 }
 ```
-*Note: endMonth/endYear are optional. startMonth must be full month name.*
+*Valid statuses: `Completed`, `Exempted`, `Postponed`.*
 
 ---
 
@@ -767,12 +793,16 @@ Updates a user. Only the user themselves or an admin can update.
 
 ---
 
-### DELETE `/api/users/:id` (Planned)
+### DELETE `/api/users/:id`
 
-**Status:** Underlying Logic Implemented.
+**Status:** Fully Implemented.
 
-While the route is not yet publicly exposed to prevent accidental data loss, the backend already includes **cascading delete** middleware. Deleting a user will automatically purge all related records from:
+Deletes a user account and triggers a **cascading delete** for all associated profile records.
+**Role required:** `admin` (or the user themselves)
+
+Automatically purges records from:
 - `Education`, `Experience`, `Certification`, `Course`, `Volunteering`, `Language`, `Military`.
+- `Projects` (where user is the sole owner).
 
 ---
 
