@@ -1,5 +1,6 @@
 const User = require('../user/models/User');
 const Education = require('../user/models/Education');
+const Verification = require('../verification/verification.model');
 const jwt = require('jsonwebtoken');
 
 const generateToken = (id) => {
@@ -53,6 +54,18 @@ exports.register = async (req, res) => {
         description: '',
         skills: []
       });
+    }
+
+    // Auto-create Verification profile for companies
+    if (role === 'company') {
+      await Verification.create({
+        companyId: user._id,
+        status: 'PENDING',
+        level: 'Basic',
+      });
+      // Optionally update user status to pending
+      user.status = 'pending';
+      await user.save();
     }
 
     const token = generateToken(user._id);
