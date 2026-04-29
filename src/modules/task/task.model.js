@@ -108,8 +108,8 @@ const taskSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['open', 'closed'],
-      default: 'open',
+      enum: ['pending', 'open', 'completed', 'rejected'],
+      default: 'pending',
     },
     customFields: [
       {

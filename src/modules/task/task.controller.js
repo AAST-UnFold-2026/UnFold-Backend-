@@ -155,8 +155,12 @@ exports.updateTask = async (req, res) => {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
 
+    // Auth check: Admin or Company Owner
     const rootCompanyId = req.user.companyId || req.user.id;
-    if (task.companyId.toString() !== rootCompanyId.toString()) {
+    const isOwner = task.companyId.toString() === rootCompanyId.toString();
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
       return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
     }
 
@@ -171,8 +175,56 @@ exports.updateTask = async (req, res) => {
       req.body.irtDifficulty = storyPointsToDifficulty[req.body.storyPoints] || 0;
     }
 
-    const updatedTask = await Task.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+    const updatedTask = await Task.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true }).populate('companyId', 'firstName lastName avatarUrl');
     res.json(updatedTask);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.getAdminTasks = async (req, res) => {
+  try {
+    const { status, search, careerField } = req.query;
+    const filter = {};
+    if (status && status !== 'All') filter.status = status.toLowerCase();
+    if (careerField && careerField !== 'All') filter.careerField = careerField;
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const tasks = await Task.find(filter)
+      .populate('companyId', 'firstName lastName avatarUrl')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const enrichedTasks = await Promise.all(tasks.map(async (task) => {
+      const appCount = await Application.countDocuments({ taskId: task._id });
+      return { ...task, applicationsCount: appCount || 0 };
+    }));
+
+    res.json(enrichedTasks);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.updateTaskStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!['pending', 'open', 'completed', 'rejected'].includes(status)) {
+      return res.status(400).json({ error: 'validation_error', message: 'Invalid status' });
+    }
+
+    const task = await Task.findByIdAndUpdate(req.params.id, { status }, { new: true })
+      .populate('companyId', 'firstName lastName avatarUrl');
+      
+    if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
+
+    res.json(task);
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
   }
@@ -188,9 +240,12 @@ exports.deleteTask = async (req, res) => {
       });
     }
 
-    // Auth check: Must be company owner or member of the same company
+    // Auth check: Must be admin OR company owner/member
     const rootCompanyId = req.user.companyId || req.user.id;
-    if (task.companyId.toString() !== rootCompanyId.toString()) {
+    const isOwner = task.companyId.toString() === rootCompanyId.toString();
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
       return res.status(403).json({
         error: 'forbidden',
         message: 'You are not authorized to delete this task',
