@@ -52,6 +52,7 @@ const contentRoutes = require('./src/modules/content/content.routes');
 const teamRoutes = require('./src/modules/team/team.routes');
 const reportRoutes = require('./src/modules/report/report.routes');
 const verificationRoutes = require('./src/modules/verification/verification.routes');
+const aiRoutes = require('./src/modules/ai/ai.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', adminRoutes);
@@ -62,6 +63,7 @@ app.use('/api', contentRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/verifications', verificationRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK' });
