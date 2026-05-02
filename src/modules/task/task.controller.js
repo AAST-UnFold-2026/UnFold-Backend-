@@ -97,7 +97,7 @@ exports.getTasks = async (req, res) => {
     if (careerField && careerField !== 'All') filter.careerField = careerField;
     if (status && status !== 'All') filter.status = status;
     if (companyId) filter.companyId = companyId;
-    
+
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
@@ -115,7 +115,7 @@ exports.getTasks = async (req, res) => {
     else if (sort === 'difficulty_low') query = query.sort({ storyPoints: 1 });
 
     const tasks = await query;
-    
+
     // Enrich with application counts
     let enrichedTasks = await Promise.all(tasks.map(async (task) => {
       const count = await Application.countDocuments({ taskId: new mongoose.Types.ObjectId(task._id) });
@@ -162,9 +162,9 @@ exports.getTaskById = async (req, res) => {
 
     // Check if the current user has an application for this task
     if (req.user && req.user.role === 'student') {
-      const application = await Application.findOne({ 
-        taskId: task._id, 
-        studentId: req.user.id 
+      const application = await Application.findOne({
+        taskId: task._id,
+        studentId: req.user.id
       });
       if (application) {
         task.applicationStatus = application.status;
@@ -269,7 +269,7 @@ exports.updateTaskStatus = async (req, res) => {
 
     const task = await Task.findByIdAndUpdate(req.params.id, { status }, { new: true })
       .populate('companyId', 'firstName lastName avatarUrl');
-      
+
     if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
 
     res.json(task);
@@ -416,15 +416,15 @@ exports.getCompanyApplications = async (req, res) => {
   try {
     // Determine the root company ID (for both owners and members)
     const rootCompanyId = req.user.companyId || req.user.id;
-    
+
     // Find all team members associated with this company (including the owner)
-    const teamMembers = await User.find({ 
+    const teamMembers = await User.find({
       $or: [
         { _id: rootCompanyId },
         { companyId: rootCompanyId }
       ]
     }).select('_id');
-    
+
     const teamMemberIds = teamMembers.map(m => m._id);
 
     // Find all tasks created by ANY team member
@@ -442,11 +442,11 @@ exports.getCompanyApplications = async (req, res) => {
     const enrichedApplications = await Promise.all(applications.map(async (app) => {
       const appObj = app.toObject();
       const studentId = (appObj.studentId?._id || appObj.studentId);
-      
+
       if (studentId) {
         const fallbackFields = ['firstName', 'lastName', 'email', 'phone', 'bio', 'cvUrl', 'linkedin', 'github'];
         const studentProfile = app.studentId && typeof app.studentId === 'object' ? app.studentId : null;
-        
+
         for (const field of fallbackFields) {
           if (!appObj[field] && studentProfile && studentProfile[field]) {
             appObj[field] = studentProfile[field];
@@ -499,11 +499,11 @@ exports.getTaskApplications = async (req, res) => {
     const enrichedApplications = await Promise.all(applications.map(async (app) => {
       const appObj = app.toObject();
       const studentId = (appObj.studentId?._id || appObj.studentId);
-      
+
       if (studentId) {
         const fallbackFields = ['firstName', 'lastName', 'email', 'phone', 'bio', 'cvUrl', 'linkedin', 'github'];
         const studentProfile = app.studentId && typeof app.studentId === 'object' ? app.studentId : null;
-        
+
         for (const field of fallbackFields) {
           if (!appObj[field] && studentProfile && studentProfile[field]) {
             appObj[field] = studentProfile[field];
@@ -554,8 +554,8 @@ exports.submitWork = async (req, res) => {
     }
 
     if (submissionUrl) application.submissionUrl = submissionUrl;
-    if (submissionText) application.submissionText = submissionText;
-    application.submissionStatus = 'submitted';
+    if (submissionNotes) application.submissionNotes = submissionNotes;
+    application.submissionStatus = 'Submitted';
     await application.save();
 
     res.json(application);
@@ -589,7 +589,7 @@ exports.checkAI = async (req, res) => {
     );
 
     application.aiCheckResult = { percentage: aiPercentage, checkedAt: new Date() };
-    application.submissionStatus = 'reviewed';
+    application.submissionStatus = 'Submitted';
     await application.save();
 
     const label = aiPercentage < 30 ? 'Low' : aiPercentage < 60 ? 'Medium' : 'High';
@@ -699,12 +699,12 @@ exports.submitTask = async (req, res) => {
 exports.updateSubmissionStatus = async (req, res) => {
   try {
     const { status, feedback } = req.body;
-    
+
     // Validate submission status
     if (!['Approved', 'Rejected'].includes(status)) {
-      return res.status(400).json({ 
-        error: 'validation_error', 
-        message: 'Invalid submission status. Must be Approved or Rejected.' 
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Invalid submission status. Must be Approved or Rejected.'
       });
     }
 
@@ -715,7 +715,7 @@ exports.updateSubmissionStatus = async (req, res) => {
 
     const applicationId = toObjectId(req.params.id);
     const application = await Application.findById(applicationId).populate('taskId');
-    
+
     if (!application) {
       return res.status(404).json({ error: 'not_found', message: 'Application not found' });
     }
@@ -731,51 +731,76 @@ exports.updateSubmissionStatus = async (req, res) => {
     if (feedback !== undefined) {
       application.feedback = feedback;
     }
-    
+
     await application.save();
 
     // ── Send Professional Email Notification to Student ──
     try {
       const isApproved = status === 'Approved';
-      const subject = isApproved 
+      const subject = isApproved
         ? `Mission Accomplished: Your submission for "${application.taskId.title}" has been approved!`
         : `Action Required: Revision requested for "${application.taskId.title}"`;
-      
+
       const statusColor = isApproved ? '#10b981' : '#f43f5e';
       const statusLabel = isApproved ? 'MISSION PASSED' : 'REVISION REQUIRED';
-      
+
       const emailHtml = `
-        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background-color: #020617; color: #f8fafc; border-radius: 24px; overflow: hidden; border: 1px solid #1e293b; padding: 20px;">
-          <div style="padding: 40px; text-align: center; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius: 16px;">
-            <h1 style="margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase; color: #ffffff;">UnFold</h1>
-            <p style="margin: 10px 0 0; font-size: 12px; font-weight: 700; opacity: 0.8; letter-spacing: 0.4em; text-transform: uppercase; color: #ffffff;">Mentor Feedback System</p>
-          </div>
-          
-          <div style="padding: 40px 20px;">
-            <div style="display: inline-block; padding: 6px 16px; background-color: ${statusColor}15; border: 1px solid ${statusColor}30; border-radius: 9999px; margin-bottom: 24px;">
-              <span style="font-size: 10px; font-weight: 900; color: ${statusColor}; letter-spacing: 0.2em;">${statusLabel}</span>
+        <div style="background-color: #020617; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background-color: #0f172a; border-radius: 32px; border: 1px solid #1e293b; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+            <!-- Header with Gradient -->
+            <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 60px 40px; text-align: center;">
+              <div style="display: inline-block; padding: 12px; background: rgba(255, 255, 255, 0.1); border-radius: 16px; margin-bottom: 20px;">
+                <span style="font-size: 24px; font-weight: 900; color: #ffffff; letter-spacing: -0.05em; text-transform: uppercase;">U</span>
+              </div>
+              <h1 style="margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; color: #ffffff;">Mission Update</h1>
+              <p style="margin: 12px 0 0; font-size: 11px; font-weight: 700; opacity: 0.8; letter-spacing: 0.5em; text-transform: uppercase; color: #ffffff;">Assessment Framework Alpha</p>
             </div>
             
-            <h2 style="font-size: 24px; font-weight: 800; color: #ffffff; margin: 0 0 16px; letter-spacing: -0.025em;">Hello ${application.firstName},</h2>
+            <!-- Content Section -->
+            <div style="padding: 50px 40px;">
+              <div style="margin-bottom: 32px;">
+                <div style="display: inline-block; padding: 4px 12px; background-color: ${statusColor}10; border: 1px solid ${statusColor}30; border-radius: 8px; margin-bottom: 24px;">
+                  <span style="font-size: 10px; font-weight: 900; color: ${statusColor}; letter-spacing: 0.2em; text-transform: uppercase;">${statusLabel}</span>
+                </div>
+                
+                <h2 style="font-size: 24px; font-weight: 800; color: #ffffff; margin: 0 0 16px; letter-spacing: -0.025em;">Agent ${application.firstName},</h2>
+                
+                <p style="font-size: 16px; line-height: 1.6; color: #94a3b8; margin: 0;">
+                  Your performance evaluation for the mission <strong style="color: #ffffff; text-decoration: underline; text-underline-offset: 4px;">"${application.taskId.title}"</strong> has been processed by the UnFold command center.
+                </p>
+              </div>
+              
+              <!-- Feedback Box (Glassmorphism inspired) -->
+              <div style="background-color: rgba(30, 41, 59, 0.5); border: 1px solid #334155; border-radius: 24px; padding: 32px; margin-bottom: 40px; position: relative;">
+                <div style="position: absolute; top: -10px; left: 32px; background: #6366f1; color: white; padding: 2px 10px; border-radius: 4px; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;">
+                  Mentor Directives
+                </div>
+                <p style="font-size: 15px; line-height: 1.7; color: #e2e8f0; margin: 0; font-family: 'Courier New', Courier, monospace; letter-spacing: -0.01em;">
+                  "${feedback || 'Performance within expected parameters. No additional directives issued.'}"
+                </p>
+              </div>
+              
+              <!-- Action Button -->
+              <div style="text-align: center; margin-bottom: 20px;">
+                <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/student/applied-tasks" 
+                   style="display: inline-block; background: #ffffff; color: #020617; font-size: 12px; font-weight: 900; text-decoration: none; padding: 20px 48px; border-radius: 16px; text-transform: uppercase; letter-spacing: 0.2em; box-shadow: 0 10px 25px -5px rgba(255, 255, 255, 0.15);">
+                  Return to Dashboard
+                </a>
+              </div>
+            </div>
             
-            <p style="font-size: 16px; line-height: 1.6; color: #94a3b8; margin: 0 0 24px;">
-              Your submission for the task <strong style="color: #ffffff;">"${application.taskId.title}"</strong> has been reviewed by your mentor.
+            <!-- Footer -->
+            <div style="background-color: #020617; padding: 32px 40px; text-align: center; border-top: 1px solid #1e293b;">
+              <p style="font-size: 10px; font-weight: 700; color: #475569; margin: 0; text-transform: uppercase; letter-spacing: 0.3em;">
+                &copy; 2026 UnFold. Your career is a mission. Execute with precision.
+              </p>
+            </div>
+          </div>
+          
+          <div style="margin-top: 32px; text-align: center;">
+            <p style="font-size: 10px; color: #334155; max-width: 400px; margin: 0 auto; line-height: 1.5;">
+              Security Notice: This is an encrypted automated transmission. If you did not authorize this mission, please report to the help center.
             </p>
-            
-            <div style="background-color: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 24px; margin-bottom: 32px;">
-              <p style="font-size: 11px; font-weight: 900; color: #6366f1; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 12px;">Mentor Feedback</p>
-              <p style="font-size: 15px; line-height: 1.6; color: #e2e8f0; margin: 0; font-style: italic;">"${feedback || 'No specific feedback provided. Great work!'}"</p>
-            </div>
-            
-            <div style="text-align: center;">
-              <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/student/applied-tasks" style="display: inline-block; background-color: #4f46e5; color: #ffffff; font-size: 13px; font-weight: 900; text-decoration: none; padding: 16px 32px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.3s ease;">
-                View on Dashboard
-              </a>
-            </div>
-          </div>
-          
-          <div style="padding: 24px; text-align: center; border-top: 1px solid #1e293b;">
-            <p style="font-size: 11px; color: #475569; margin: 0;">&copy; 2026 UnFold Professional Network. Build your legacy.</p>
           </div>
         </div>
       `;
