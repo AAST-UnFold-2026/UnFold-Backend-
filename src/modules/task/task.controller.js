@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Task = require('./task.model');
 const Application = require('./application.model');
 const User = require('../user/models/User');
+const { checkAIContent } = require('./ai-checker.service');
 
 const storyPointsToDifficulty = {
   1: -2,
@@ -446,6 +447,80 @@ exports.getTaskApplications = async (req, res) => {
 
     res.json(enrichedApplications);
   } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.submitWork = async (req, res) => {
+  try {
+    const { submissionUrl, submissionText } = req.body;
+
+    if (!submissionUrl && !submissionText) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Provide either a submission URL or pasted code.',
+      });
+    }
+
+    const application = await Application.findById(req.params.id);
+    if (!application) {
+      return res.status(404).json({ error: 'not_found', message: 'Application not found' });
+    }
+
+    if (application.studentId.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
+    }
+
+    if (application.status !== 'Accepted') {
+      return res.status(400).json({
+        error: 'invalid_state',
+        message: 'You can only submit work for accepted applications.',
+      });
+    }
+
+    if (submissionUrl) application.submissionUrl = submissionUrl;
+    if (submissionText) application.submissionText = submissionText;
+    application.submissionStatus = 'submitted';
+    await application.save();
+
+    res.json(application);
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.checkAI = async (req, res) => {
+  try {
+    const application = await Application.findById(req.params.id).populate('taskId');
+    if (!application) {
+      return res.status(404).json({ error: 'not_found', message: 'Application not found' });
+    }
+
+    const rootCompanyId = req.user.companyId || req.user.id;
+    if (application.taskId.companyId.toString() !== rootCompanyId.toString()) {
+      return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
+    }
+
+    if (application.submissionStatus === 'not_submitted') {
+      return res.status(400).json({
+        error: 'invalid_state',
+        message: 'Student has not submitted work yet.',
+      });
+    }
+
+    const { aiPercentage, method } = await checkAIContent(
+      application.submissionUrl,
+      application.submissionText
+    );
+
+    application.aiCheckResult = { percentage: aiPercentage, checkedAt: new Date() };
+    application.submissionStatus = 'reviewed';
+    await application.save();
+
+    const label = aiPercentage < 30 ? 'Low' : aiPercentage < 60 ? 'Medium' : 'High';
+    res.json({ aiPercentage, label, method, checkedAt: application.aiCheckResult.checkedAt });
+  } catch (err) {
+    console.error('AI Check Error:', err);
     res.status(500).json({ error: 'server_error', message: err.message });
   }
 };
