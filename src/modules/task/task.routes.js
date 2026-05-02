@@ -24,5 +24,8 @@ router.delete('/:id', protect, authorize('admin', 'company', 'company_member'), 
 router.get('/:id/applications', protect, authorize('company', 'company_member'), taskCtrl.getTaskApplications);
 router.post('/:id/apply', protect, authorize('student'), taskCtrl.applyToTask);
 router.post('/:id/submit', protect, authorize('student'), taskCtrl.submitTask);
+router.patch('/applications/:id/status', protect, authorize('company', 'company_member'), taskCtrl.updateApplicationStatus);
+router.patch('/applications/:id/submit', protect, authorize('student'), taskCtrl.submitWork);
+router.post('/applications/:id/ai-check', protect, authorize('company', 'company_member'), taskCtrl.checkAI);
 
 module.exports = router;

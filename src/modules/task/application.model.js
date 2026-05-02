@@ -76,7 +76,20 @@ const applicationSchema = new mongoose.Schema(
       type: Map,
       of: mongoose.Schema.Types.Mixed,
       default: {}
-    }
+    },
+    submissionText: {
+      type: String,
+      default: '',
+    },
+    submissionStatus: {
+      type: String,
+      enum: ['not_submitted', 'submitted', 'reviewed'],
+      default: 'not_submitted',
+    },
+    aiCheckResult: {
+      percentage: { type: Number },
+      checkedAt: { type: Date },
+    },
   },
   { timestamps: true }
 );
