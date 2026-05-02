@@ -14,6 +14,7 @@ router.post('/', protect, authorize('company', 'company_member'), taskCtrl.creat
 
 // Application status update (before :id routes to avoid conflicts)
 router.patch('/applications/:id/status', protect, authorize('company', 'company_member'), taskCtrl.updateApplicationStatus);
+router.patch('/applications/:id/submission-status', protect, authorize('company', 'company_member'), taskCtrl.updateSubmissionStatus);
 
 // ID-based routes last (lowest priority)
 router.get('/:id', protect, taskCtrl.getTaskById);
