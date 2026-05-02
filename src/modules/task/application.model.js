@@ -39,6 +39,19 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    submissionNotes: {
+      type: String,
+      default: '',
+    },
+    submissionStatus: {
+      type: String,
+      enum: ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Rejected'],
+      default: 'Not Started',
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
     education: { type: String },
     experiences: [
       {
