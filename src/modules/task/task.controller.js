@@ -3,6 +3,14 @@ const Task = require('./task.model');
 const Application = require('./application.model');
 const User = require('../user/models/User');
 
+// Helper function to validate and convert ObjectId
+const toObjectId = (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new Error(`Invalid ID format: ${id}`);
+  }
+  return new mongoose.Types.ObjectId(id);
+};
+
 const storyPointsToDifficulty = {
   1: -2,
   2: -1,
@@ -134,6 +142,14 @@ exports.getTasks = async (req, res) => {
 
 exports.getTaskById = async (req, res) => {
   try {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID format',
+      });
+    }
+
     const task = await Task.findById(req.params.id).populate('companyId', 'firstName lastName avatarUrl');
     if (!task) {
       return res.status(404).json({
@@ -152,6 +168,14 @@ exports.getTaskById = async (req, res) => {
 
 exports.updateTask = async (req, res) => {
   try {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID format',
+      });
+    }
+
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
 
@@ -214,6 +238,14 @@ exports.getAdminTasks = async (req, res) => {
 
 exports.updateTaskStatus = async (req, res) => {
   try {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID format',
+      });
+    }
+
     const { status } = req.body;
     if (!['pending', 'open', 'completed', 'rejected'].includes(status)) {
       return res.status(400).json({ error: 'validation_error', message: 'Invalid status' });
@@ -232,6 +264,14 @@ exports.updateTaskStatus = async (req, res) => {
 
 exports.deleteTask = async (req, res) => {
   try {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID format',
+      });
+    }
+
     const task = await Task.findById(req.params.id);
     if (!task) {
       return res.status(404).json({
@@ -264,7 +304,16 @@ exports.deleteTask = async (req, res) => {
 
 exports.applyToTask = async (req, res) => {
   try {
-    const taskId = req.params.id;
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      console.warn(`Invalid taskId format: ${req.params.id}`);
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID. Please ensure you are applying to a valid task.',
+      });
+    }
+
+    const taskId = toObjectId(req.params.id);
     const studentId = req.user.id;
     const {
       firstName, lastName, email, phone, bio, cvUrl,
@@ -320,6 +369,7 @@ exports.applyToTask = async (req, res) => {
 
     res.status(201).json(application);
   } catch (err) {
+    console.error('applyToTask Error:', err);
     res.status(500).json({
       error: 'server_error',
       message: err.message,
@@ -406,7 +456,17 @@ exports.getCompanyApplications = async (req, res) => {
 
 exports.getTaskApplications = async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id);
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      console.warn(`Invalid taskId format: ${req.params.id}`);
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID. Please ensure you are accessing a valid task.',
+      });
+    }
+
+    const taskId = toObjectId(req.params.id);
+    const task = await Task.findById(taskId);
     if (!task) return res.status(404).json({ error: 'not_found', message: 'Task not found' });
 
     // Check if user belongs to the company
@@ -414,7 +474,7 @@ exports.getTaskApplications = async (req, res) => {
       return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
     }
 
-    const applications = await Application.find({ taskId: req.params.id })
+    const applications = await Application.find({ taskId: taskId })
       .populate('studentId', 'firstName lastName avatarUrl email linkedin github cvUrl bio phone')
       .sort({ createdAt: -1 });
 
@@ -452,12 +512,21 @@ exports.getTaskApplications = async (req, res) => {
 
 exports.updateApplicationStatus = async (req, res) => {
   try {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid application ID format',
+      });
+    }
+
     const { status, feedback } = req.body;
     if (!['Accepted', 'Rejected'].includes(status)) {
       return res.status(400).json({ error: 'validation_error', message: 'Invalid status' });
     }
 
-    const application = await Application.findById(req.params.id).populate('taskId');
+    const applicationId = toObjectId(req.params.id);
+    const application = await Application.findById(applicationId).populate('taskId');
     if (!application) return res.status(404).json({ error: 'not_found', message: 'Application not found' });
 
     // Auth check: Must be company owner or member of the same company
@@ -471,6 +540,68 @@ exports.updateApplicationStatus = async (req, res) => {
 
     res.json(application);
   } catch (err) {
+    console.error('updateApplicationStatus Error:', err);
+    res.status(500).json({ error: 'server_error', message: err.message });
+  }
+};
+
+exports.submitTask = async (req, res) => {
+  try {
+    const { submissionUrl, submissionNotes } = req.body;
+    const studentId = req.user.id;
+    const taskId = req.params.id;
+
+    // Validate inputs
+    if (!submissionUrl || !submissionUrl.trim()) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Submission URL is required',
+      });
+    }
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      return res.status(400).json({
+        error: 'invalid_id',
+        message: 'Invalid task ID format',
+      });
+    }
+
+    // Find the application record
+    const application = await Application.findOne({
+      taskId: toObjectId(taskId),
+      studentId: toObjectId(studentId),
+    }).populate('taskId');
+
+    if (!application) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Application not found. You must be accepted to this task.',
+      });
+    }
+
+    // Check if student is accepted
+    if (application.status !== 'Accepted') {
+      return res.status(403).json({
+        error: 'forbidden',
+        message: 'You must be accepted to submit a task',
+      });
+    }
+
+    // Update submission details
+    application.submissionUrl = submissionUrl.trim();
+    application.submissionNotes = submissionNotes || '';
+    application.submissionStatus = 'Submitted';
+    application.submittedAt = new Date();
+
+    await application.save();
+
+    res.json({
+      message: 'Task submitted successfully',
+      application,
+    });
+  } catch (err) {
+    console.error('submitTask Error:', err);
     res.status(500).json({ error: 'server_error', message: err.message });
   }
 };

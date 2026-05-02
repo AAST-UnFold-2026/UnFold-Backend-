@@ -3,24 +3,25 @@ const router = express.Router();
 const { protect, authorize } = require('../../middleware/auth');
 const taskCtrl = require('./task.controller');
 
-// Static / Special routes first
+// Static / Special routes first (highest priority)
 router.get('/applied', protect, taskCtrl.getAppliedTasks);
 router.get('/all-applications', protect, authorize('company', 'company_member'), taskCtrl.getCompanyApplications);
-
-// Admin-specific routes
 router.get('/admin', protect, authorize('admin'), taskCtrl.getAdminTasks);
-router.patch('/:id/status', protect, authorize('admin'), taskCtrl.updateTaskStatus);
 
 // Main Resource routes
 router.get('/', protect, taskCtrl.getTasks);
 router.post('/', protect, authorize('company', 'company_member'), taskCtrl.createTask);
 
-// ID-based routes last
+// Application status update (before :id routes to avoid conflicts)
+router.patch('/applications/:id/status', protect, authorize('company', 'company_member'), taskCtrl.updateApplicationStatus);
+
+// ID-based routes last (lowest priority)
 router.get('/:id', protect, taskCtrl.getTaskById);
+router.patch('/:id/status', protect, authorize('admin'), taskCtrl.updateTaskStatus);
 router.patch('/:id', protect, authorize('admin', 'company', 'company_member'), taskCtrl.updateTask);
 router.delete('/:id', protect, authorize('admin', 'company', 'company_member'), taskCtrl.deleteTask);
 router.get('/:id/applications', protect, authorize('company', 'company_member'), taskCtrl.getTaskApplications);
 router.post('/:id/apply', protect, authorize('student'), taskCtrl.applyToTask);
-router.patch('/applications/:id/status', protect, authorize('company', 'company_member'), taskCtrl.updateApplicationStatus);
+router.post('/:id/submit', protect, authorize('student'), taskCtrl.submitTask);
 
 module.exports = router;
