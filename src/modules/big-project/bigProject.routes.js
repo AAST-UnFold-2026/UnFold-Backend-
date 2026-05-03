@@ -11,8 +11,8 @@ const requireEnterpriseManagement = (req, res, next) => {
   
   // If they are a company member, check their specific role
   if (role === 'company_member') {
-    const allowedRoles = ['Product Owner', 'Technical Lead', 'HR Manager', 'Mentor'];
-    if (allowedRoles.includes(companyRole)) {
+    const allowedRoles = ['product_owner', 'technical_lead', 'hr_manager', 'mentor'];
+    if (companyRole && allowedRoles.includes(companyRole.toLowerCase())) {
       return next();
     }
   }

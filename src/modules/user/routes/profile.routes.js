@@ -53,11 +53,11 @@ const handleCvUpload = (req, res, next) => {
   });
 };
 
-// ── Profile (contact + avatar) — accessible by both students and companies ──
-router.get('/', authorize('student', 'company'), profileCtrl.getProfile);
-router.put('/', authorize('student', 'company'), profileCtrl.updateProfile);
-router.post('/avatar', authorize('student', 'company'), handleUpload, profileCtrl.uploadAvatar);
-router.delete('/avatar', authorize('student', 'company'), profileCtrl.deleteAvatar);
+// ── Profile (contact + avatar) — accessible by students, companies, and members ──
+router.get('/', authorize('student', 'company', 'company_member'), profileCtrl.getProfile);
+router.put('/', authorize('student', 'company', 'company_member'), profileCtrl.updateProfile);
+router.post('/avatar', authorize('student', 'company', 'company_member'), handleUpload, profileCtrl.uploadAvatar);
+router.delete('/avatar', authorize('student', 'company', 'company_member'), profileCtrl.deleteAvatar);
 router.post('/cv', authorize('student'), handleCvUpload, profileCtrl.uploadCv);
 router.delete('/cv', authorize('student'), profileCtrl.deleteCv);
 

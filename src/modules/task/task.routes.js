@@ -6,6 +6,7 @@ const taskCtrl = require('./task.controller');
 // Static / Special routes first (highest priority)
 router.get('/applied', protect, taskCtrl.getAppliedTasks);
 router.get('/all-applications', protect, authorize('company', 'company_member'), taskCtrl.getCompanyApplications);
+router.get('/stats', protect, taskCtrl.getPlatformStats);
 router.get('/admin', protect, authorize('admin'), taskCtrl.getAdminTasks);
 
 // Main Resource routes

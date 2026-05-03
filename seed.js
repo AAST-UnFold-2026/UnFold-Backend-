@@ -98,7 +98,7 @@ const tasksData = [
 
 async function seed() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/unfold');
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/unfold');
     console.log('✅ Connected to MongoDB (unfold database)');
 
     // 1. Wipe database
@@ -132,37 +132,7 @@ async function seed() {
     console.log(`🏢 Seeded ${companyDocs.length} companies.`);
 
     // 2.5 Seed Company Members (Realistic Egyptian Staff)
-    const companyMemberDocs = [];
-    const egyptianStaffNames = [
-      { first: 'Khaled', last: 'Mansour' }, { first: 'Nour', last: 'El-Din' },
-      { first: 'Heba', last: 'Magdy' }, { first: 'Tarek', last: 'Zaki' },
-      { first: 'Mona', last: 'Abdel-Aziz' }, { first: 'Youssef', last: 'Sherif' }
-    ];
-    const roles = ['Mentor', 'Project Manager', 'Technical Lead', 'HR Director', 'Product Owner'];
-    
-    for (let j = 0; j < companyDocs.length; j++) {
-      const comp = companyDocs[j];
-      // Every company gets at least one Mentor and one other role
-      for (let i = 0; i < 2; i++) {
-        const namePair = egyptianStaffNames[(j * 2 + i) % egyptianStaffNames.length];
-        const role = i === 0 ? 'Mentor' : roles[Math.floor(Math.random() * (roles.length - 1)) + 1];
-        
-        const member = await User.create({
-          firstName: namePair.first,
-          lastName: namePair.last,
-          email: `${namePair.first.toLowerCase()}.${namePair.last.toLowerCase()}@${comp.email.split('@')[1]}`,
-          password,
-          role: 'company_member',
-          companyId: comp._id,
-          companyRole: role,
-          title: role === 'Mentor' ? `Engineering Mentor @ ${comp.firstName}` : `${role} @ ${comp.firstName}`,
-          location: comp.location,
-          avatarUrl: `https://ui-avatars.com/api/?name=${namePair.first}+${namePair.last}&background=random`
-        });
-        companyMemberDocs.push(member);
-      }
-    }
-    console.log(`👥 Seeded ${companyMemberDocs.length} company team members with Egyptian names.`);
+
 
     // 3. Seed Tasks (100 tasks)
     const taskDocs = [];
@@ -180,7 +150,7 @@ async function seed() {
         companyId: comp._id, 
         creatorId: comp._id, 
         title: `${template.title} - Batch ${variation}`, 
-        companyName: comp.firstName,
+        companyName: `${comp.firstName} ${comp.lastName}`.trim(),
         location: comp.location, 
         careerField: template.careerField, 
         storyPoints: template.storyPoints,
@@ -211,7 +181,7 @@ async function seed() {
       const template = bpTemplates[i];
       const bp = await BigProject.create({
         companyId: comp._id,
-        mentorId: comp._id, // Simplified for seed
+        mentorId: comp._id,
         title: template.title,
         description: `Join us in building the next generation of ${template.title}. This is a long-term enterprise project that will impact millions of users worldwide. We are looking for dedicated students who want to gain real-world experience in a professional engineering environment.`,
         techStack: template.techStack,
@@ -240,13 +210,14 @@ async function seed() {
       const epic = await AgileEpic.create({ projectId: ap._id, name: 'Core Infrastructure', status: 'in_progress' });
       
       const taskTitles = ['Setup CI/CD Pipeline', 'Database Schema Design', 'Auth Module Implementation', 'Frontend Boilerplate'];
+      const reporterId = bp.companyId;
       for (let i = 0; i < taskTitles.length; i++) {
         await AgileTask.create({
           projectId: ap._id, sprintId: sprint._id, epicId: epic._id,
           key: `${ap.key}-${i + 1}`, title: taskTitles[i],
           status: i === 0 ? 'done' : i === 1 ? 'review' : 'in_progress',
           priority: i === 0 ? 'high' : 'medium',
-          reporter: bp.companyId
+          reporter: reporterId
         });
       }
     }

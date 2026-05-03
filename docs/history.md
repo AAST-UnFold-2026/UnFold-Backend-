@@ -2,7 +2,21 @@
 
 Append new entries at the top. Keep entries short and explain why.
 6: 
-7: ## 2026-05-03 - Ultra-Realistic Full Workflow Seeding
+7: ## 2026-05-03 - Mentor Ecosystem & Advanced Pagination
+
+- **Mentor Authorization**: Expanded `profile` and `bigProject` routes to fully support `company_member` roles, resolving previous 403 access issues.
+- **AI Integrity Service**: Integrated high-fidelity AI content checking in both Applicant and Submission workflows.
+- **Platform Stats API**: Added `GET /api/tasks/stats` to provide real-time counts of active tasks, students, and companies.
+- **Server-Side Pagination**: Implemented `page` and `limit` support for task browsing, moving heavy filtering logic from the frontend to the backend for performance.
+- **Case-Insensitive RBAC**: Updated middleware to handle `companyRole` in a case-insensitive manner, ensuring a consistent experience regardless of manual data entry casing.
+- **Schema Hardening**: Updated `Task` model to include `location` and `companyName` fields for better search indexing and data persistence.
+
+Why:
+- Enable professional mentorship workflows where staff members (Mentors/PMs) can review student work with AI-assisted integrity checks.
+- Optimize platform performance for large datasets using industry-standard pagination and server-side filtering.
+- Standardize role-based access control (RBAC) to be more resilient to minor data entry variations.
+
+## 2026-05-03 - Ultra-Realistic Full Workflow Seeding
 8: 
 9: - **Unified Seeding (`seed.js`)**: Consolidated multiple seed scripts into one master workflow simulation.
 10: - **Dynamic Leaderboard**: Populated leaderboard with 23 authentic Egyptian student profiles, ensuring Ahmed Sameh holds the top spot (50 completed tasks).

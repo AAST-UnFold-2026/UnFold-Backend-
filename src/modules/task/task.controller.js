@@ -92,21 +92,49 @@ exports.createTask = async (req, res) => {
 
 exports.getTasks = async (req, res) => {
   try {
-    const { careerField, status, companyId, search, sort } = req.query;
+    const { careerField, status, companyId, search, sort, page: pageIn, limit: limitIn, workspace, country, city, level } = req.query;
     const filter = {};
     if (careerField && careerField !== 'All') filter.careerField = careerField;
     if (status && status !== 'All') filter.status = status;
     if (companyId) filter.companyId = companyId;
 
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { careerField: { $regex: search, $options: 'i' } }
-      ];
+    if (workspace) filter.workArrangement = workspace;
+    if (country || city) {
+      // Assuming location stores "City, Country" or just "Country"
+      const locQuery = [];
+      if (country) locQuery.push({ location: { $regex: country, $options: 'i' } });
+      if (city) locQuery.push({ location: { $regex: city, $options: 'i' } });
+      if (locQuery.length > 0) filter.$and = filter.$and ? [...filter.$and, { $or: locQuery }] : [{ $or: locQuery }];
     }
 
-    let query = Task.find(filter).populate('companyId', 'firstName lastName avatarUrl').lean();
+    if (level) {
+      if (level === 'Easy') filter.storyPoints = { $lt: 3 };
+      else if (level === 'Medium') filter.storyPoints = { $gte: 3, $lt: 8 };
+      else if (level === 'Hard') filter.storyPoints = { $gte: 8 };
+    }
+
+    if (search) {
+      const searchFilter = {
+        $or: [
+          { title: { $regex: search, $options: 'i' } },
+          { description: { $regex: search, $options: 'i' } },
+          { careerField: { $regex: search, $options: 'i' } }
+        ]
+      };
+      filter.$and = filter.$and ? [...filter.$and, searchFilter] : [searchFilter];
+    }
+
+    const page = parseInt(pageIn) || 1;
+    const limit = parseInt(limitIn) || 10;
+    const skip = (page - 1) * limit;
+
+    const total = await Task.countDocuments(filter);
+
+    let query = Task.find(filter)
+      .populate('companyId', 'firstName lastName avatarUrl')
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     // Database-level sorting for basic fields
     if (sort === 'newest') query = query.sort({ createdAt: -1 });
@@ -125,7 +153,6 @@ exports.getTasks = async (req, res) => {
     // Post-processing sort for 'impact' (calculated field)
     if (sort === 'impact') {
       enrichedTasks.sort((a, b) => {
-        // Impact = volume (primary) + complexity (secondary)
         if (b.applicationsCount !== a.applicationsCount) {
           return b.applicationsCount - a.applicationsCount;
         }
@@ -133,12 +160,38 @@ exports.getTasks = async (req, res) => {
       });
     }
 
-    res.json(enrichedTasks);
+    res.json({
+      tasks: enrichedTasks,
+      pagination: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit)
+      }
+    });
   } catch (err) {
     res.status(500).json({
       error: 'server_error',
       message: err.message,
     });
+  }
+};
+
+exports.getPlatformStats = async (req, res) => {
+  try {
+    const [tasksCount, studentsCount, companiesCount] = await Promise.all([
+      Task.countDocuments({ status: 'open' }),
+      User.countDocuments({ role: 'student' }),
+      User.countDocuments({ role: 'company' })
+    ]);
+
+    res.json({
+      tasks: tasksCount,
+      students: studentsCount,
+      companies: companiesCount
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'server_error', message: err.message });
   }
 };
 

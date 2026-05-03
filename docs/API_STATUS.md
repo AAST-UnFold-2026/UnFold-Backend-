@@ -31,6 +31,9 @@ This document tracks the implementation status of all backend endpoints, disting
 | `/api/profile/volunteering` | GET/PUT/DEL| ✅ Implemented | |
 | `/api/profile/languages` | GET/POST/PUT| ✅ Implemented | Full language/proficiency support. |
 | `/api/profile/military` | GET/POST/PUT| ✅ Implemented | Simplified status model (Completed, Exempted, Postponed). |
+| `/api/tasks` | GET | ✅ Implemented | Paginated task list with granular filters. |
+| `/api/tasks/stats` | GET | ✅ Implemented | Platform metrics (Active Students/Companies). |
+| `/api/tasks/:id/ai-check`| POST | ✅ Implemented | AI integrity check for applications. |
 
 ## 4. Administration & Future Endpoints
 | Endpoint | Method | Status | Notes |
