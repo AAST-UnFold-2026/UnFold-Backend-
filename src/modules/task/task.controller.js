@@ -414,6 +414,13 @@ exports.updateApplicationStatus = async (req, res) => {
     if (feedback) application.feedback = feedback;
     await application.save();
 
+    // ── Auto-increment completedTasks when accepted ──
+    if (status === 'Accepted' && application.studentId) {
+      await User.findByIdAndUpdate(application.studentId, {
+        $inc: { completedTasks: 1 },
+      });
+    }
+
     res.json(application);
   } catch (err) {
     res.status(500).json({ error: 'server_error', message: err.message });
