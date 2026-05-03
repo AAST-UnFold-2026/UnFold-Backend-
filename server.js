@@ -5,11 +5,13 @@ const morgan = require('morgan');
 const helmet = require('helmet');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
 
 dotenv.config();
 
 const connectDB = require('./src/config/db');
 const errorHandler = require('./src/middleware/errorHandler');
+const initSocket = require('./src/socket');
 
 const app = express();
 
@@ -43,6 +45,16 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // ── Database ──
 connectDB();
 
+// ── Create HTTP server & Socket.IO ──
+const server = http.createServer(app);
+const io = initSocket(server);
+
+// ── Inject io into req for REST controllers ──
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
+
 // ── Routes ──
 const authRoutes = require('./src/modules/auth/auth.routes');
 const { profileRoutes, adminRoutes } = require('./src/modules/user');
@@ -50,6 +62,9 @@ const projectRoutes = require('./src/modules/project/project.routes');
 const taskRoutes = require('./src/modules/task/task.routes');
 const contentRoutes = require('./src/modules/content/content.routes');
 const teamRoutes = require('./src/modules/team/team.routes');
+const agileRoutes = require('./src/modules/agile/agile.routes');
+const messagingRoutes = require('./src/modules/messaging/message.routes');
+const bigProjectRoutes = require('./src/modules/big-project/bigProject.routes');
 const reportRoutes = require('./src/modules/report/report.routes');
 const verificationRoutes = require('./src/modules/verification/verification.routes');
 const aiRoutes = require('./src/modules/ai/ai.routes');
@@ -61,12 +76,15 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api', contentRoutes);
 app.use('/api/team', teamRoutes);
+app.use('/api/agile', agileRoutes);
+app.use('/api/messaging', messagingRoutes);
+app.use('/api/big-projects', bigProjectRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/verifications', verificationRoutes);
 app.use('/api/ai', aiRoutes);
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'OK' });
+  res.status(200).json({ status: 'OK', socketIO: 'attached' });
 });
 
 // ── Error handling ──
@@ -80,9 +98,10 @@ const DEFAULT_PORT = Number(process.env.PORT) || 5000;
 const MAX_PORT_ATTEMPTS = 20;
 
 const startServer = (port, attemptsLeft) => {
-  const server = app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
-    console.log(`Environment: ${process.env.NODE_ENV}`);
+  server.listen(port, () => {
+    console.log(`🚀 Server running on http://localhost:${port}`);
+    console.log(`⚡ Socket.IO attached and ready`);
+    console.log(`   Environment: ${process.env.NODE_ENV}`);
   });
 
   server.on('error', (err) => {
