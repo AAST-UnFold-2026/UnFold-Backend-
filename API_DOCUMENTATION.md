@@ -21,12 +21,14 @@
 7. [Profile — Courses](#7-profile--courses)
 8. [Profile — Volunteering](#8-profile--volunteering)
 9. [Profile — Certifications](#9-profile--certifications)
-10. [Profile — Rank / Gamification](#10-profile--rank--gamification)
-11. [Users (Admin)](#11-users-admin)
-12. [Projects](#12-projects)
-13. [Error Responses](#13-error-responses)
-14. [Database Models](#14-database-models)
-15. [localStorage → API Mapping](#15-localstorage--api-mapping)
+11. [Profile — Languages](#11-profile--languages)
+12. [Profile — Military](#12-profile--military)
+13. [Profile — Rank / Gamification](#13-profile--rank--gamification)
+14. [Users (Admin)](#14-users-admin)
+15. [Projects](#15-projects)
+16. [Error Responses](#16-error-responses)
+17. [Database Models](#17-database-models)
+18. [localStorage → API Mapping](#18-localstorage--api-mapping)
 
 ---
 
@@ -97,7 +99,16 @@ Creates a new user account.
   "lastName": "Doe",
   "email": "john@example.com",
   "password": "secret123",
-  "passwordConfirm": "secret123"
+  "passwordConfirm": "secret123",
+  "projects": [
+    {
+      "name": "UnFold",
+      "description": "Career platform",
+      "technologies": ["Next.js", "Express"],
+      "url": "https://github.com/...",
+      "liveUrl": "https://unfold.app"
+    }
+  ]
 }
 ```
 
@@ -163,6 +174,22 @@ Returns the currently authenticated user.
   "success": true,
   "user": { "...full user object..." }
 }
+
+---
+
+### POST `/api/auth/logout`
+
+Invalidates the session (client-side token removal is still required).
+
+**Auth required:** Yes
+
+**Response `200`:**
+```json
+{
+  "success": true,
+  "message": "Logged out successfully"
+}
+```
 ```
 
 ---
@@ -209,7 +236,8 @@ Updates contact/bio fields.
   "phone": "+201234567890",
   "email": "john@example.com",
   "linkedin": "https://linkedin.com/in/johndoe",
-  "github": "https://github.com/johndoe"
+  "github": "https://github.com/johndoe",
+  "projects": []
 }
 ```
 
@@ -605,7 +633,61 @@ Replaces the full experience array.
 
 ---
 
-## 10. Profile — Rank / Gamification
+## 11. Profile — Languages
+
+### GET `/api/profile/languages`
+**Response `200`:**
+```json
+{
+  "success": true,
+  "languages": [
+    { "language": "English", "proficiency": "fluent" }
+  ]
+}
+```
+
+### POST `/api/profile/languages`
+Creates a single language entry.
+**Request body:**
+```json
+{
+  "language": "Arabic",
+  "proficiency": "native"
+}
+```
+
+### PUT `/api/profile/languages`
+Replaces all languages.
+**Request body:** `{ "languages": [...] }`
+
+---
+
+## 12. Profile — Military
+
+### GET `/api/profile/military`
+Returns the current military status.
+**Response `200`:** 
+```json
+{ 
+  "success": true, 
+  "military": { "status": "Completed" } 
+}
+```
+
+### POST `/api/profile/military`
+Updates the military status.
+**Request body:**
+```json
+{
+  "status": "Completed"
+}
+```
+*Valid statuses: `Completed`, `Exempted`, `Postponed`.*
+
+---
+
+
+## 13. Profile — Rank / Gamification
 
 ### GET `/api/profile/rank`
 
@@ -658,7 +740,7 @@ Resets `completedTasks` to 0.
 
 ---
 
-## 11. Users (Admin)
+## 14. Users (Admin)
 
 Base path: `/api/users`
 
@@ -711,7 +793,22 @@ Updates a user. Only the user themselves or an admin can update.
 
 ---
 
-## 12. Projects
+### DELETE `/api/users/:id`
+
+**Status:** Fully Implemented.
+
+Deletes a user account and triggers a **cascading delete** for all associated profile records.
+**Role required:** `admin` (or the user themselves)
+
+Automatically purges records from:
+- `Education`, `Experience`, `Certification`, `Course`, `Volunteering`, `Language`, `Military`.
+- `Projects` (where user is the sole owner).
+
+---
+
+---
+
+## 15. Projects
 
 Base path: `/api/projects`  
 **Auth required:** Yes (Bearer token)
@@ -778,7 +875,7 @@ Updates a project.
 
 ---
 
-## 13. Error Responses
+## 16. Error Responses
 
 All errors follow this shape:
 
@@ -801,7 +898,7 @@ All errors follow this shape:
 
 ---
 
-## 14. Database Models
+## 17. Database Models
 
 ### User (extended)
 
@@ -908,7 +1005,7 @@ All errors follow this shape:
 
 ---
 
-## 15. localStorage → API Mapping
+## 18. localStorage → API Mapping
 
 | localStorage Key   | API Endpoint                    | Method |
 |--------------------|---------------------------------|--------|

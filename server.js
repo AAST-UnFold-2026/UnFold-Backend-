@@ -65,6 +65,9 @@ const teamRoutes = require('./src/modules/team/team.routes');
 const agileRoutes = require('./src/modules/agile/agile.routes');
 const messagingRoutes = require('./src/modules/messaging/message.routes');
 const bigProjectRoutes = require('./src/modules/big-project/bigProject.routes');
+const reportRoutes = require('./src/modules/report/report.routes');
+const verificationRoutes = require('./src/modules/verification/verification.routes');
+const aiRoutes = require('./src/modules/ai/ai.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', adminRoutes);
@@ -76,6 +79,9 @@ app.use('/api/team', teamRoutes);
 app.use('/api/agile', agileRoutes);
 app.use('/api/messaging', messagingRoutes);
 app.use('/api/big-projects', bigProjectRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/verifications', verificationRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK', socketIO: 'attached' });

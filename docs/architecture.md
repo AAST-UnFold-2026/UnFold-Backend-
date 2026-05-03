@@ -36,6 +36,8 @@ flowchart TD
 
 ## Auth and Role Enforcement
 
+- **Cross-Module Operations**: Some operations, like user deletion, require cleanup across multiple modules. We use Mongoose middleware (pre-hooks) in models to handle these cascading deletes to maintain referential integrity.
+- **Validation Philosophy**: We prioritize structural integrity over strict business rules in controllers where possible, allowing for flexible frontend onboarding (e.g., relaxed month validation in Military service).
 - `protect` extracts and verifies bearer token and loads `req.user`.
 - `authorize(...roles)` rejects disallowed roles with 403.
 - `profile.routes.js` applies `protect` + `authorize('student')` globally.
