@@ -1,6 +1,23 @@
 # UnFold Backend History
 
 Append new entries at the top. Keep entries short and explain why.
+6: 
+7: ## 2026-05-03 - Ultra-Realistic Full Workflow Seeding
+8: 
+9: - **Unified Seeding (`seed.js`)**: Consolidated multiple seed scripts into one master workflow simulation.
+10: - **Dynamic Leaderboard**: Populated leaderboard with 23 authentic Egyptian student profiles, ensuring Ahmed Sameh holds the top spot (50 completed tasks).
+11: - **Full Profile Coverage**: Added comprehensive mock data for `Experience`, `Education`, `Certifications`, `Courses`, `Languages`, `Military`, and `Volunteering`.
+12: - **Big Project Integration**: Seeded high-scale enterprise projects with realistic recruiting/active states.
+13: - **Mixed Workflow Statuses**: Simulated a realistic pipeline with `Approved`, `Pending`, `Rejected`, and `Submitted` task states.
+14: - **Communications & Social**: Seeded mock `Conversations`, `Messages`, and `Posts` (for both students and companies).
+15: - **Login Security Fix**: Resolved a critical double-hashing bug in the seed script that was preventing logins with seeded accounts.
+16: - **Frontend Realism**: Wired the student Events Calendar to the backend API, removing all hardcoded frontend mock data.
+17: - **UI Polishing**: Removed all mock profile images to ensure a clean, placeholder-free user experience.
+18: 
+19: Why:
+20: - Provide a production-ready demonstration environment with interconnected data.
+21: - Ensure the platform's social and professional features (messaging, big projects) are fully functional out of the box.
+22: - Fix critical authentication barriers for seeded accounts.
 
 ## 2026-04-26 - Military Simplification & Auth Enhancements
 

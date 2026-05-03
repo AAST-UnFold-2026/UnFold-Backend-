@@ -29,6 +29,9 @@
 16. [Error Responses](#16-error-responses)
 17. [Database Models](#17-database-models)
 18. [localStorage → API Mapping](#18-localstorage--api-mapping)
+19. [Big Projects](#19-big-projects)
+20. [Content (Events, Posts, Newsletters)](#20-content)
+21. [Messaging (Conversations, Messages)](#21-messaging)
 
 ---
 
@@ -1044,3 +1047,42 @@ All profile endpoints require the `Authorization: Bearer <token>` header and the
 ---
 
 *Generated for UnFold Backend v1.0.0*
+
+---
+
+## 19. Big Projects
+
+Base path: `/api/big-projects`
+**Auth required:** Yes
+
+### GET `/api/big-projects`
+Returns all big projects available for recruitment or active state.
+
+### POST `/api/big-projects/:id/apply`
+Student applies for a specific role in a big project.
+
+---
+
+## 20. Content
+
+Base path: `/api/content`
+**Auth required:** Yes
+
+### GET `/api/content/events`
+Returns all professional events (Job Fairs, Workshops, etc.).
+
+### GET `/api/content/posts`
+Returns social posts from companies and students.
+
+---
+
+## 21. Messaging
+
+Base path: `/api/messaging`
+**Auth required:** Yes
+
+### GET `/api/messaging/conversations`
+Lists all active conversations for the authenticated user.
+
+### GET `/api/messaging/conversations/:id/messages`
+Returns message history for a specific conversation.

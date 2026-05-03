@@ -2,6 +2,35 @@ const { AgileProject, AgileSprint, AgileEpic, AgileTask } = require('./agile.mod
 const BigProject = require('../big-project/bigProject.model');
 const sendEmail = require('../../utils/email');
 
+exports.getAllTasks = async (req, res, next) => {
+  try {
+    const { bigProjectId, projectId, status, assignee } = req.query;
+    let query = {};
+
+    if (bigProjectId) {
+      // Find the agile project associated with this big project
+      const agileProj = await AgileProject.findOne({ bigProjectId });
+      if (agileProj) {
+        query.projectId = agileProj._id;
+      } else {
+        return res.json({ tasks: [] });
+      }
+    }
+
+    if (projectId) query.projectId = projectId;
+    if (status) query.status = status;
+    if (assignee) query.assignee = assignee;
+
+    const tasks = await AgileTask.find(query)
+      .populate('assignee', 'firstName lastName profileImage avatarUrl email')
+      .populate('projectId', 'name key');
+
+    res.json({ tasks });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // --- PROJECTS ---
 exports.getProjects = async (req, res, next) => {
   try {

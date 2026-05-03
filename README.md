@@ -62,3 +62,15 @@ Defined in `.env.example`:
 - Do not commit `.env` or any secret material.
 -How to start mongodb:
 "/Users/mostafanasser/Desktop/Graduation Project/mongodb-bin/bin/mongod" --dbpath "/Users/mostafanasser/Desktop/Graduation Project/mongodb-data"
+
+## Verification
+
+1. Start backend: `npm run dev` in `UnFold-Backend-/`
+2. Run seeds: `node seed.js`
+   - *Note: All seeded users (students and companies) are created with the default password: `Unfold#2026`*
+3. Start frontend: `npm run dev` in `UnFold/`
+4. Log in as a student (e.g., `ahmed.sameh@unfold.dev`) → check **Leaderboard** (top 3 ranking) and **My Tasks** (mixed Approved/Pending/Rejected statuses).
+5. Go to **Big Projects** → see enterprise projects with recruiting status and active team members.
+6. Verify **Calendar** → events are now dynamic from the backend API.
+7. Profile check → students have full data for **Volunteering**, **Certifications**, and **Courses**.
+8. Verify **Messaging** → check inbox for seeded mock conversations.

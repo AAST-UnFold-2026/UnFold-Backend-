@@ -15,6 +15,7 @@ const uploadCv = require('../../../middleware/uploadCv');
 const languagesCtrl = require('../controllers/languages.controller');
 const militaryCtrl = require('../controllers/military.controller');
 const publicCtrl = require('../controllers/public-profile.controller');
+const badgeCtrl = require('../controllers/badge.controller');
 
 // All profile routes require authentication
 router.use(protect);
@@ -107,5 +108,9 @@ router.put('/military', authorize('student'), militaryCtrl.updateMilitary);
 router.get('/rank', authorize('student'), rankCtrl.getRank);
 router.post('/rank/increment', authorize('student'), rankCtrl.incrementRank);
 router.post('/rank/reset', authorize('student'), rankCtrl.resetRank);
+
+// ── Badges (student + company view) ──
+router.get('/badges', authorize('student'), badgeCtrl.getMyBadges);
+router.get('/badges/:userId', authorize('company', 'company_member'), badgeCtrl.getUserBadges);
 
 module.exports = router;

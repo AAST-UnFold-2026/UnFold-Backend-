@@ -6,7 +6,8 @@ const { protect } = require('../../middleware/auth');
 // Apply auth middleware to all agile routes
 router.use(protect);
 
-// Projects
+// Tasks
+router.get('/', ctrl.getAllTasks);
 router.get('/projects', ctrl.getProjects);
 router.post('/projects', ctrl.createProject);
 router.get('/projects/:projectId', ctrl.getProjectById);
