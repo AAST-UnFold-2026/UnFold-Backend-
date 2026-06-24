@@ -44,6 +44,9 @@ const userSchema = new mongoose.Schema(
     companyRole: { type: String, default: '' },
     inviteToken: { type: String, default: null },
     inviteExpires: { type: Date, default: null },
+    // Password Reset
+    resetPasswordToken: { type: String, default: null, select: false },
+    resetPasswordExpires: { type: Date, default: null, select: false },
   },
   { timestamps: true }
 );

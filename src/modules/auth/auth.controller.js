@@ -2,6 +2,8 @@ const User = require('../user/models/User');
 const Education = require('../user/models/Education');
 const Verification = require('../verification/verification.model');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const sendEmail = require('../../utils/email');
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -88,11 +90,11 @@ exports.login = async (req, res) => {
     }
     const user = await User.findOne({ email }).select('+password');
     if (!user) {
-      return res.status(401).json({ error: 'unauthorized', message: 'Invalid credentials' });
+      return res.status(401).json({ error: 'email_not_found', message: "Email doesn't exist" });
     }
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
-      return res.status(401).json({ error: 'unauthorized', message: 'Invalid credentials' });
+      return res.status(401).json({ error: 'wrong_password', message: 'Incorrect email or password.' });
     }
     const token = generateToken(user._id);
     res.status(200).json({
@@ -155,4 +157,99 @@ exports.updatePassword = async (req, res) => {
 
 exports.logout = async (req, res) => {
   res.status(200).json({ success: true, message: 'Logged out successfully' });
+};
+
+// ─── Forgot Password ─────────────────────────────────────────────────────────
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'validation_error', message: 'Email is required' });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    // Always return success to prevent email enumeration
+    if (!user) {
+      return res.status(200).json({ success: true, message: 'If that email is registered, a reset link has been sent.' });
+    }
+
+    // Generate a random token and hash it before storing
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    await user.save({ validateBeforeSave: false });
+
+    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password/${rawToken}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0a0a0a; color: #ffffff; padding: 40px; border-radius: 16px;">
+        <h2 style="color: #a78bfa; font-size: 28px; margin-bottom: 8px;">Reset Your Password</h2>
+        <p style="color: #a1a1aa; font-size: 16px; margin-bottom: 32px;">You requested a password reset for your UnFold account. Click the button below to set a new password. This link is valid for <strong style="color: #fff;">10 minutes</strong>.</p>
+        <a href="${resetUrl}" style="display: inline-block; background: #7c3aed; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 50px; font-weight: 700; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase;">Reset Password</a>
+        <p style="color: #52525b; font-size: 13px; margin-top: 32px;">If you didn't request this, you can safely ignore this email — your password will not change.</p>
+        <hr style="border-color: #27272a; margin: 32px 0;" />
+        <p style="color: #3f3f46; font-size: 12px;">UnFold Platform &mdash; Secure Password Reset</p>
+      </div>
+    `;
+
+    try {
+      await sendEmail({
+        email: user.email,
+        subject: 'UnFold — Password Reset Request',
+        message: `Reset your password by visiting: ${resetUrl}`,
+        html,
+      });
+    } catch (emailError) {
+      console.warn('\n⚠️ SMTP Email Failed: Invalid Google App Password.');
+      console.warn('🔗 TEST RESET LINK (Use this while SMTP is broken):');
+      console.warn(resetUrl, '\n');
+      // We don't return 500 here, so the frontend flow can still proceed during development
+    }
+
+    res.status(200).json({ success: true, message: 'If that email is registered, a reset link has been sent.' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ error: 'server_error', message: 'An unexpected error occurred. Please try again.' });
+  }
+};
+
+// ─── Reset Password ───────────────────────────────────────────────────────────
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password, passwordConfirm } = req.body;
+
+    if (!password || !passwordConfirm) {
+      return res.status(400).json({ error: 'validation_error', message: 'Password and confirmation are required' });
+    }
+    if (password !== passwordConfirm) {
+      return res.status(400).json({ error: 'validation_error', message: 'Passwords do not match' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'validation_error', message: 'Password must be at least 6 characters' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: Date.now() },
+    }).select('+resetPasswordToken +resetPasswordExpires');
+
+    if (!user) {
+      return res.status(400).json({ error: 'invalid_token', message: 'Reset link is invalid or has expired.' });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+
+    res.status(200).json({ success: true, message: 'Password reset successfully. You can now log in.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ error: 'server_error', message: error.message });
+  }
 };
