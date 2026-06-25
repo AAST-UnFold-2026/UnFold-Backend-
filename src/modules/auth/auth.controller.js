@@ -125,6 +125,80 @@ exports.getMe = async (req, res) => {
   }
 };
 
+// ─── Admin Self-Profile ───────────────────────────────────────────────────────
+exports.getAdminProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    if (!user) return res.status(404).json({ error: 'not_found', message: 'User not found' });
+    res.status(200).json({
+      success: true,
+      profile: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone || '',
+        bio: user.bio || '',
+        title: user.title || '',
+        location: user.location || '',
+        avatarUrl: user.avatarUrl || null,
+        role: user.role,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'server_error', message: error.message });
+  }
+};
+
+exports.updateAdminProfile = async (req, res) => {
+  try {
+    const allowed = ['firstName', 'lastName', 'phone', 'bio', 'title', 'location'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    // Handle email change — check uniqueness
+    if (req.body.email && req.body.email !== req.user.email) {
+      const existing = await User.findOne({ email: req.body.email.toLowerCase() });
+      if (existing && existing._id.toString() !== req.user.id) {
+        return res.status(400).json({ error: 'validation_error', message: 'Email is already in use' });
+      }
+      updates.email = req.body.email.toLowerCase();
+    }
+
+    if (updates.bio && updates.bio.length > 500) {
+      return res.status(400).json({ error: 'validation_error', message: 'Bio must be 500 characters or fewer' });
+    }
+
+    const user = await User.findByIdAndUpdate(req.user.id, updates, { new: true, runValidators: true }).select('-password');
+    if (!user) return res.status(404).json({ error: 'not_found', message: 'User not found' });
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      profile: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone || '',
+        bio: user.bio || '',
+        title: user.title || '',
+        location: user.location || '',
+        avatarUrl: user.avatarUrl || null,
+        role: user.role,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'server_error', message: error.message });
+  }
+};
+
 exports.checkEmail = async (req, res) => {
   try {
     const { email } = req.body;
