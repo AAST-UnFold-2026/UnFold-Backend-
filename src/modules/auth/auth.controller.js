@@ -215,6 +215,44 @@ exports.forgotPassword = async (req, res) => {
   }
 };
 
+// ─── Newsletter Subscription ──────────────────────────────────────────────────
+exports.subscribeNewsletter = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'validation_error', message: 'Email is required' });
+    }
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0a0a0a; color: #ffffff; padding: 40px; border-radius: 16px;">
+        <h2 style="color: #a78bfa; font-size: 28px; margin-bottom: 8px;">Welcome to UnFold!</h2>
+        <p style="color: #a1a1aa; font-size: 16px; margin-bottom: 32px;">You have successfully subscribed to the UnFold newsletter.</p>
+        <p style="color: #a1a1aa; font-size: 16px; margin-bottom: 32px;">Stay tuned for the latest micro-internships, industry insights, and career-accelerating tips.</p>
+        <hr style="border-color: #27272a; margin: 32px 0;" />
+        <p style="color: #3f3f46; font-size: 12px;">UnFold Platform &mdash; Newsletter Subscription</p>
+      </div>
+    `;
+
+    try {
+      await sendEmail({
+        email: email.toLowerCase(),
+        subject: "UnFold — You're Subscribed!",
+        message: "Welcome to the UnFold newsletter!",
+        html,
+      });
+    } catch (emailError) {
+      console.warn('\n⚠️ SMTP Email Failed: Invalid Google App Password.');
+      console.warn('Newsletter subscription email not sent to', email);
+    }
+
+    res.status(200).json({ success: true, message: "Successfully subscribed!" });
+  } catch (error) {
+    console.error('Newsletter error:', error);
+    res.status(500).json({ error: 'server_error', message: 'Failed to subscribe. Please try again.' });
+  }
+};
+
+
 // ─── Reset Password ───────────────────────────────────────────────────────────
 exports.resetPassword = async (req, res) => {
   try {
