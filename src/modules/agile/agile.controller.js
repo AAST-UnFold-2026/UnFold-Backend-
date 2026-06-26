@@ -1,5 +1,6 @@
 const { AgileProject, AgileSprint, AgileEpic, AgileTask } = require('./agile.model');
 const BigProject = require('../big-project/bigProject.model');
+const { Conversation, Message } = require('../messaging/message.model');
 const sendEmail = require('../../utils/email');
 
 exports.getAllTasks = async (req, res, next) => {
@@ -276,28 +277,73 @@ exports.updateTask = async (req, res, next) => {
     }
 
     if (isNewAssignee && task.assignee && task.assignee.email) {
+      // Find the BigProject and get private conversation
+      const agileProj = await AgileProject.findById(task.projectId._id);
+      if (agileProj) {
+        const bigProj = await BigProject.findOne({ _id: agileProj.bigProjectId });
+        if (bigProj) {
+          // Find the team member with this assignee to get their private conversation
+          const teamMember = bigProj.teamMembers.find(m => String(m.userId) === String(task.assignee._id));
+          
+          if (teamMember && teamMember.privateConversationId) {
+            // Send message to private chat
+            const assignmentMsgText = `New Task Assignment: ${task.key}: ${task.title}. ${task.description ? `Description: ${task.description}. ` : ''}Priority: ${task.priority.toUpperCase()}. ${task.dueDate ? `Due: ${new Date(task.dueDate).toLocaleDateString()}. ` : ''}${task.storyPoints ? `Story Points: ${task.storyPoints}. ` : ''}Please review and update your status in the Agile board.`;
+            const assignmentMsg = new Message({
+              conversationId: teamMember.privateConversationId,
+              sender: req.user.id,
+              content: assignmentMsgText,
+              readBy: [req.user.id]
+            });
+            await assignmentMsg.save();
+
+            await Conversation.findByIdAndUpdate(teamMember.privateConversationId, {
+              lastMessage: { content: assignmentMsgText, sender: req.user.id, timestamp: new Date() }
+            });
+
+            if (req.io) {
+              req.io.to(teamMember.privateConversationId.toString()).emit('new_message', assignmentMsg);
+            }
+          }
+        }
+      }
+
+      // Send email notification
       const emailHTML = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #4f46e5; text-transform: uppercase; letter-spacing: 2px;">New Task Assignment</h2>
+          <h2 style="color: #4f46e5; text-transform: uppercase; letter-spacing: 2px;">📋 New Task Assignment</h2>
           <p style="font-size: 16px; color: #333;">Dear <strong>${task.assignee.firstName}</strong>,</p>
           <p style="font-size: 16px; color: #333;">You have been assigned a new task: <strong>${task.title}</strong> in the project <strong>${task.projectId ? task.projectId.name : 'your project'}</strong>.</p>
-          <p style="font-size: 16px; color: #333;">Due Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Not specified'}</p>
-          <p style="font-size: 16px; color: #333;">Priority: <span style="text-transform: uppercase; font-weight: bold;">${task.priority}</span></p>
+          <p style="font-size: 16px; color: #333;"><strong>Task Details:</strong></p>
+          <ul style="font-size: 16px; color: #333;">
+            <li><strong>Task ID:</strong> ${task.key}</li>
+            <li><strong>Priority:</strong> <span style="text-transform: uppercase; font-weight: bold;">${task.priority}</span></li>
+            ${task.dueDate ? `<li><strong>Due Date:</strong> ${new Date(task.dueDate).toLocaleDateString()}</li>` : ''}
+            ${task.storyPoints ? `<li><strong>Story Points:</strong> ${task.storyPoints}</li>` : ''}
+          </ul>
+          <p style="font-size: 16px; color: #333;">Check your private chat for onboarding details. Please review and start work when ready!</p>
           <br/>
-          <p style="font-size: 14px; color: #666;">Please check your Agile Workspace for more details.<br/><strong>The UnFold Enterprise System</strong></p>
+          <p style="font-size: 14px; color: #666;">Access your Agile Workspace for more details.<br/><strong>The UnFold Enterprise System</strong></p>
         </div>
       `;
 
       try {
         await sendEmail({
           email: task.assignee.email,
-          subject: `📋 New Task Assigned: ${task.title}`,
+          subject: `📋 New Task Assigned: ${task.key} - ${task.title}`,
           message: `You have been assigned a new task: ${task.title}.`,
           html: emailHTML
         });
       } catch (err) {
         console.error("Failed to send task assignment email", err);
       }
+
+      // Track notification in task
+      task.notificationsSent.push({
+        userId: task.assignee._id,
+        type: 'assignment',
+        sentAt: new Date()
+      });
+      await task.save();
     }
     
     res.json(task);
@@ -335,6 +381,182 @@ exports.deleteTask = async (req, res, next) => {
     }
     
     res.json({ message: 'Task deleted successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// --- SUBMISSION WORKFLOW ---
+exports.submitTaskWork = async (req, res, next) => {
+  try {
+    const { description, attachments } = req.body;
+    
+    const task = await AgileTask.findById(req.params.taskId)
+      .populate('assignee', 'firstName lastName email')
+      .populate('reporter', 'firstName lastName email');
+    
+    if (!task) return res.status(404).json({ message: 'Task not found' });
+    
+    // Only assignee can submit
+    if (String(task.assignee._id) !== String(req.user.id)) {
+      return res.status(403).json({ error: 'forbidden', message: 'Only the assignee can submit work' });
+    }
+
+    task.submissionData = {
+      status: 'submitted',
+      submittedAt: new Date(),
+      submissionDescription: description || '',
+      submissionAttachments: attachments || [],
+    };
+
+    task.status = 'review';
+    await task.save();
+
+    // Find private conversation for notification
+    const agileProj = await AgileProject.findById(task.projectId);
+    if (agileProj) {
+      const bigProj = await BigProject.findOne({ _id: agileProj.bigProjectId });
+      if (bigProj) {
+        const mentor = bigProj.teamMembers.find(m => String(m.userId) === String(task.reporter._id));
+        if (mentor && mentor.privateConversationId) {
+          const submissionMsgText = `Task Submitted: ${task.key} - ${task.title}. ${description ? `Notes: ${description}. ` : ''}Please review the submission and provide feedback.`;
+          const submissionMsg = new Message({
+            conversationId: mentor.privateConversationId,
+            sender: task.assignee._id,
+            content: submissionMsgText,
+            readBy: [req.user.id]
+          });
+          await submissionMsg.save();
+
+          await Conversation.findByIdAndUpdate(mentor.privateConversationId, {
+            lastMessage: { content: submissionMsgText, sender: task.assignee._id, timestamp: new Date() }
+          });
+
+          if (req.io) {
+            req.io.to(mentor.privateConversationId.toString()).emit('new_message', submissionMsg);
+          }
+        }
+      }
+    }
+
+    // Emit update for real-time board sync
+    if (req.io) {
+      req.io.emit('agile:task_updated', task);
+    }
+
+    res.json({ message: 'Work submitted for review', task });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.reviewTaskSubmission = async (req, res, next) => {
+  try {
+    const { feedback, approved } = req.body;
+    
+    const task = await AgileTask.findById(req.params.taskId)
+      .populate('assignee', 'firstName lastName email')
+      .populate('reporter', 'firstName lastName email');
+    
+    if (!task) return res.status(404).json({ message: 'Task not found' });
+    
+    // Only reporter (mentor) can review
+    if (String(task.reporter._id) !== String(req.user.id)) {
+      return res.status(403).json({ error: 'forbidden', message: 'Only the task reporter can review submissions' });
+    }
+
+    if (approved) {
+      task.submissionData.status = 'approved';
+      task.submissionData.reviewedAt = new Date();
+      task.submissionData.reviewFeedback = feedback || 'Approved!';
+      task.status = 'done';
+
+      // Find big project to increment completed tasks
+      const agileProj = await AgileProject.findById(task.projectId);
+      if (agileProj) {
+        const bigProj = await BigProject.findOne({ _id: agileProj.bigProjectId });
+        if (bigProj) {
+          const teamMember = bigProj.teamMembers.find(m => String(m.userId) === String(task.assignee._id));
+          if (teamMember) {
+            teamMember.completedTasks = (teamMember.completedTasks || 0) + 1;
+            teamMember.performanceScore = Math.min(100, (teamMember.performanceScore || 0) + 10);
+            await bigProj.save();
+          }
+        }
+      }
+
+      // Send approval message to student via private conversation
+      // (handled below via teamMember2 lookup)
+
+      // Find private conversation with assignee
+      const agileProj2 = await AgileProject.findById(task.projectId);
+      if (agileProj2) {
+        const bigProj2 = await BigProject.findOne({ _id: agileProj2.bigProjectId });
+        if (bigProj2) {
+          const teamMember2 = bigProj2.teamMembers.find(m => String(m.userId) === String(task.assignee._id));
+          if (teamMember2 && teamMember2.privateConversationId) {
+            const approvalText = `Task Approved! ${task.key}: ${task.title}. Excellent work! Your submission has been approved. ${feedback ? `Feedback: ${feedback}. ` : ''}Keep up the great work!`;
+            const approvalMsgStudent = new Message({
+              conversationId: teamMember2.privateConversationId,
+              sender: req.user.id,
+              content: approvalText,
+              readBy: [req.user.id]
+            });
+            await approvalMsgStudent.save();
+
+            await Conversation.findByIdAndUpdate(teamMember2.privateConversationId, {
+              lastMessage: { content: approvalText, sender: req.user.id, timestamp: new Date() }
+            });
+
+            if (req.io) {
+              req.io.to(teamMember2.privateConversationId.toString()).emit('new_message', approvalMsgStudent);
+            }
+          }
+        }
+      }
+    } else {
+      // Rejected - request changes
+      task.submissionData.status = 'rejected';
+      task.submissionData.reviewedAt = new Date();
+      task.submissionData.reviewFeedback = feedback || 'Please address the feedback and resubmit';
+      task.status = 'in_progress';
+
+      // Send rejection message to student
+      const agileProj3 = await AgileProject.findById(task.projectId);
+      if (agileProj3) {
+        const bigProj3 = await BigProject.findOne({ _id: agileProj3.bigProjectId });
+        if (bigProj3) {
+          const teamMember3 = bigProj3.teamMembers.find(m => String(m.userId) === String(task.assignee._id));
+          if (teamMember3 && teamMember3.privateConversationId) {
+            const rejectionText = `Changes Requested: ${task.key}: ${task.title}. Feedback: ${feedback || 'Please review and make the necessary changes.'}. Please update your submission and resubmit when ready.`;
+            const rejectionMsg = new Message({
+              conversationId: teamMember3.privateConversationId,
+              sender: req.user.id,
+              content: rejectionText,
+              readBy: [req.user.id]
+            });
+            await rejectionMsg.save();
+
+            await Conversation.findByIdAndUpdate(teamMember3.privateConversationId, {
+              lastMessage: { content: rejectionText, sender: req.user.id, timestamp: new Date() }
+            });
+
+            if (req.io) {
+              req.io.to(teamMember3.privateConversationId.toString()).emit('new_message', rejectionMsg);
+            }
+          }
+        }
+      }
+    }
+
+    await task.save();
+
+    // Emit update for real-time board sync
+    if (req.io) {
+      req.io.emit('agile:task_updated', task);
+    }
+
+    res.json({ message: approved ? 'Submission approved' : 'Feedback sent, changes requested', task });
   } catch (err) {
     next(err);
   }

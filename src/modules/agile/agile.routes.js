@@ -28,4 +28,8 @@ router.patch('/tasks/:taskId', ctrl.updateTask);
 router.delete('/tasks/:taskId', ctrl.deleteTask);
 router.post('/tasks/:taskId/comments', ctrl.addTaskComment);
 
+// Task Submission & Review Workflow
+router.post('/tasks/:taskId/submit', ctrl.submitTaskWork);
+router.post('/tasks/:taskId/review', ctrl.reviewTaskSubmission);
+
 module.exports = router;

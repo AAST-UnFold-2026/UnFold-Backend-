@@ -62,6 +62,10 @@ const applicationSchema = new mongoose.Schema(
       default: Date.now,
     },
     reviewedAt: Date,
+    rejectionReason: {
+      type: String,
+      default: '',
+    },
   },
   { _id: true }
 );
@@ -80,6 +84,25 @@ const teamMemberSchema = new mongoose.Schema(
     joinedAt: {
       type: Date,
       default: Date.now,
+    },
+    privateConversationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Conversation',
+      default: null,
+    },
+    performanceScore: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    submittedTasks: {
+      type: Number,
+      default: 0,
+    },
+    completedTasks: {
+      type: Number,
+      default: 0,
     },
   },
   { _id: false }
@@ -157,6 +180,26 @@ const bigProjectSchema = new mongoose.Schema(
       type: String,
       enum: ['uninitialized', 'active', 'completed'],
       default: 'uninitialized',
+    },
+    projectCompletionData: {
+      completedAt: Date,
+      totalScore: {
+        type: Number,
+        default: 0,
+      },
+      certificatesIssued: [{
+        studentId: mongoose.Schema.Types.ObjectId,
+        certificateUrl: String,
+        issuedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      }],
+      performanceReport: {
+        totalTasksCompleted: Number,
+        averagePerformance: Number,
+        topPerformers: [mongoose.Schema.Types.ObjectId],
+      },
     },
   },
   { timestamps: true }

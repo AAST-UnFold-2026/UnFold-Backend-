@@ -46,6 +46,21 @@ const agileTaskSchema = new mongoose.Schema({
   assignee: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   reporter: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   tags: [String],
+  dueDate: Date,
+  submissionData: {
+    status: { type: String, enum: ['not_submitted', 'submitted', 'approved', 'rejected'], default: 'not_submitted' },
+    submittedAt: Date,
+    submissionDescription: String,
+    submissionAttachments: [String],
+    reviewedAt: Date,
+    reviewFeedback: String,
+    isOverdue: Boolean,
+  },
+  notificationsSent: [{
+    userId: mongoose.Schema.Types.ObjectId,
+    type: { type: String, enum: ['assignment', 'deadline_warning', 'overdue', 'review_feedback'], default: 'assignment' },
+    sentAt: { type: Date, default: Date.now },
+  }],
   comments: [{
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     text: { type: String, required: true },

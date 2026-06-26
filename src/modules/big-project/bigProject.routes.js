@@ -39,4 +39,12 @@ router.patch('/:id', protect, authorize('company', 'company_member'), requireEnt
 router.patch('/:id/applications/:appId', protect, authorize('company', 'company_member'), requireEnterpriseManagement, ctrl.reviewApplication);
 router.post('/:id/activate', protect, authorize('company', 'company_member'), requireEnterpriseManagement, ctrl.activateProject);
 
+// Team management routes
+router.delete('/:id/team-members/:studentId', protect, authorize('company', 'company_member'), requireEnterpriseManagement, ctrl.removeTeamMember);
+router.patch('/:id/team-members/:studentId/role', protect, authorize('company', 'company_member'), requireEnterpriseManagement, ctrl.reassignTeamMemberRole);
+
+// Project completion & progress
+router.post('/:id/complete', protect, authorize('company', 'company_member'), requireEnterpriseManagement, ctrl.completeProject);
+router.get('/:id/progress', protect, ctrl.getTeamProgress);
+
 module.exports = router;

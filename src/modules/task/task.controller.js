@@ -673,7 +673,8 @@ exports.updateApplicationStatus = async (req, res) => {
     if (!application) return res.status(404).json({ error: 'not_found', message: 'Application not found' });
 
     // Auth check: Must be company owner or member of the same company
-    if (application.taskId.companyId.toString() !== (req.user.companyId || req.user.id)) {
+    const rootCompanyId = (req.user.companyId || req.user.id).toString();
+    if (application.taskId.companyId.toString() !== rootCompanyId) {
       return res.status(403).json({ error: 'forbidden', message: 'Unauthorized' });
     }
 
