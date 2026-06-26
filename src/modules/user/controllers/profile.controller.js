@@ -98,7 +98,11 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const allowed = ['firstName', 'lastName', 'bio', 'title', 'location', 'phone', 'email', 'linkedin', 'github', 'industry', 'overview', 'website', 'companySize', 'headquarters', 'specialties'];
+    // Note: 'email' is intentionally excluded — it is unique & auth-critical.
+    // Mongoose's unique validator with findByIdAndUpdate + runValidators does not
+    // exclude the current document, causing a false duplicate-key 500 error even
+    // when the email hasn't changed. Email updates require a dedicated secure flow.
+    const allowed = ['firstName', 'lastName', 'bio', 'title', 'location', 'phone', 'linkedin', 'github', 'industry', 'overview', 'website', 'companySize', 'headquarters', 'specialties'];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
