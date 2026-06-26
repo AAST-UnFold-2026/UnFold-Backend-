@@ -54,7 +54,7 @@ const companiesData = [
 ];
 
 const tasksData = [
-  { 
+  {
     title: 'Frontend React Developer', careerField: 'Frontend Development', storyPoints: 5, tags: ['React', 'TypeScript', 'Tailwind'],
     descriptions: [
       'Implement pixel-perfect UI components for our new customer dashboard. You will work closely with our design team to ensure high accessibility and performance standards.',
@@ -62,7 +62,7 @@ const tasksData = [
       'Develop a complex data visualization module using D3.js or Recharts. The goal is to provide our users with deep insights into their financial performance.'
     ]
   },
-  { 
+  {
     title: 'Backend Systems Engineer', careerField: 'Backend Development', storyPoints: 8, tags: ['Go', 'Kubernetes', 'PostgreSQL'],
     descriptions: [
       'Design and implement a high-throughput messaging microservice using RabbitMQ and Go. The system must handle over 10k messages per second with low latency.',
@@ -70,7 +70,7 @@ const tasksData = [
       'Build a robust OAuth2 authentication service that supports multi-tenant configurations and high-security standards for enterprise clients.'
     ]
   },
-  { 
+  {
     title: 'Machine Learning Researcher', careerField: 'AI & Machine Learning', storyPoints: 8, tags: ['Python', 'PyTorch', 'FastAPI'],
     descriptions: [
       'Fine-tune large language models for domain-specific sentiment analysis. Evaluate performance against baseline metrics and optimize for production deployment.',
@@ -78,7 +78,7 @@ const tasksData = [
       'Implement a recommendation engine using collaborative filtering and neural networks. Integrate the model with our existing product recommendation API.'
     ]
   },
-  { 
+  {
     title: 'Product Designer (UI/UX)', careerField: 'UI/UX Design', storyPoints: 5, tags: ['Figma', 'Prototyping', 'User Research'],
     descriptions: [
       'Conduct a series of usability tests for our new mobile onboarding flow. Synthesize findings into actionable design improvements and high-fidelity prototypes.',
@@ -86,7 +86,7 @@ const tasksData = [
       'Design a new interactive reporting dashboard that simplifies complex data sets for non-technical users. Iterate based on stakeholder feedback.'
     ]
   },
-  { 
+  {
     title: 'DevOps & Infrastructure', careerField: 'Cloud Engineering', storyPoints: 8, tags: ['Terraform', 'AWS', 'Docker'],
     descriptions: [
       'Automate our CI/CD pipeline using GitHub Actions and AWS ECR. Goal is to achieve zero-downtime deployments for our core production cluster.',
@@ -111,13 +111,13 @@ async function seed() {
     // 2. Seed Companies
     const companyDocs = [];
     for (const c of companiesData) {
-      const comp = await User.create({ 
+      const comp = await User.create({
         firstName: c.firstName,
         lastName: c.lastName,
         email: c.email,
-        password, 
-        role: 'company', 
-        title: 'Partner Company', 
+        password,
+        role: 'company',
+        title: 'Partner Company',
         location: c.headquarters,
         industry: c.industry,
         overview: c.overview,
@@ -141,23 +141,23 @@ async function seed() {
       const template = tasksData[i % tasksData.length];
       const descIndex = i % template.descriptions.length;
       const variation = Math.floor(i / tasksData.length) + 1;
-      
+
       // Randomize deadline between 7 and 30 days from now
       const deadlineDays = Math.floor(Math.random() * 23) + 7;
       const deadline = new Date(Date.now() + deadlineDays * 24 * 60 * 60 * 1000);
 
       const task = await Task.create({
-        companyId: comp._id, 
-        creatorId: comp._id, 
-        title: `${template.title} - Batch ${variation}`, 
+        companyId: comp._id,
+        creatorId: comp._id,
+        title: `${template.title} - Batch ${variation}`,
         companyName: `${comp.firstName} ${comp.lastName}`.trim(),
-        location: comp.location, 
-        careerField: template.careerField, 
+        location: comp.location,
+        careerField: template.careerField,
         storyPoints: template.storyPoints,
         description: template.descriptions[descIndex] + " " + "This task requires high attention to detail and a commitment to engineering excellence. You will be expected to deliver clean, documented, and tested code that aligns with our core principles of scalability and performance.",
-        tags: template.tags, 
+        tags: template.tags,
         deadline,
-        status: 'open', 
+        status: 'open',
         rubric: [
           { criterion: 'Architecture', weight: 40, description: 'Code structure and patterns' },
           { criterion: 'Implementation', weight: 40, description: 'Correctness and efficiency' },
@@ -199,29 +199,70 @@ async function seed() {
     }
     console.log(`🚀 Seeded ${bigProjectDocs.length} Big Projects.`);
 
-    // 5. Seed Agile Boards for Big Projects
+    // 5. Seed Agile Boards for Big Projects (Professional History for Velocity & Burndown)
     for (const bp of bigProjectDocs) {
       const ap = await AgileProject.create({
-        companyId: bp.companyId, bigProjectId: bp._id, 
+        companyId: bp.companyId, bigProjectId: bp._id,
         key: bp.title.split(' ').map(w => w[0]).join('').toUpperCase(),
         name: bp.title, description: bp.description
       });
-      const sprint = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 1: Foundation', status: 'active', startDate: new Date(), endDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) });
-      const epic = await AgileEpic.create({ projectId: ap._id, name: 'Core Infrastructure', status: 'in_progress' });
       
-      const taskTitles = ['Setup CI/CD Pipeline', 'Database Schema Design', 'Auth Module Implementation', 'Frontend Boilerplate'];
+      const now = new Date();
+      
+      // Sprint 1 (Completed 4 weeks ago)
+      const s1Start = new Date(now.getTime() - 28 * 24 * 60 * 60 * 1000);
+      const s1End = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+      const sprint1 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 1: Architecture', status: 'completed', startDate: s1Start, endDate: s1End, durationDays: 14 });
+      
+      // Sprint 2 (Completed 2 weeks ago)
+      const s2Start = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+      const s2End = new Date(now.getTime() - 0 * 24 * 60 * 60 * 1000);
+      const sprint2 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 2: Core API', status: 'completed', startDate: s2Start, endDate: s2End, durationDays: 14 });
+      
+      // Sprint 3 (Active, started 3 days ago)
+      const s3Start = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+      const s3End = new Date(now.getTime() + 11 * 24 * 60 * 60 * 1000);
+      const sprint3 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 3: UI Implementation', status: 'active', startDate: s3Start, endDate: s3End, durationDays: 14 });
+      
+      const epic = await AgileEpic.create({ projectId: ap._id, name: 'MVP Release', status: 'in_progress' });
+      
       const reporterId = bp.companyId;
-      for (let i = 0; i < taskTitles.length; i++) {
-        await AgileTask.create({
-          projectId: ap._id, sprintId: sprint._id, epicId: epic._id,
-          key: `${ap.key}-${i + 1}`, title: taskTitles[i],
-          status: i === 0 ? 'done' : i === 1 ? 'review' : 'in_progress',
-          priority: i === 0 ? 'high' : 'medium',
-          reporter: reporterId
-        });
-      }
+
+      // Helper to generate realistic tasks with GitHub PRs and burndown timestamps
+      const createTasks = async (sprint, titles, isCompleted) => {
+        for (let i = 0; i < titles.length; i++) {
+          const isDone = isCompleted || i < 2; 
+          const isReview = !isCompleted && i === 2;
+          
+          // Random day of sprint to simulate realistic burndown curve
+          const completionDay = Math.floor(Math.random() * (isCompleted ? 14 : 3)) + 1;
+          const completedAt = new Date(sprint.startDate.getTime() + completionDay * 24 * 60 * 60 * 1000);
+
+          await AgileTask.create({
+            projectId: ap._id, sprintId: sprint._id, epicId: epic._id,
+            key: `${ap.key}-${Math.floor(Math.random() * 10000)}`, title: titles[i],
+            status: isDone ? 'done' : isReview ? 'review' : 'todo',
+            priority: ['medium', 'high', 'highest'][i % 3],
+            storyPoints: [3, 5, 8, 2][i % 4],
+            reporter: reporterId,
+            createdAt: sprint.startDate,
+            updatedAt: isDone ? completedAt : sprint.startDate, // Sets real completion time for dynamic Burndown
+            submissionData: (isDone || isReview) ? {
+              status: isDone ? 'approved' : 'submitted',
+              submissionUrl: `https://github.com/${ap.key.toLowerCase()}/core/pull/${Math.floor(Math.random() * 100) + 1}`,
+              submissionDescription: `feat: completed ${titles[i].toLowerCase()}\n\nCloses #${Math.floor(Math.random() * 50)}\nAutomated tests passed.`,
+              reviewFeedback: isDone ? 'LGTM! Code is clean and matches requirements.' : '',
+              submittedAt: completedAt
+            } : undefined
+          });
+        }
+      };
+
+      await createTasks(sprint1, ['Setup Repository', 'Define DB Schema', 'Configure CI/CD', 'Authentication API'], true);
+      await createTasks(sprint2, ['User Service', 'Payment Gateway Integration', 'Email Notifications', 'Role Management'], true);
+      await createTasks(sprint3, ['Dashboard Layout', 'Profile Component', 'Analytics View', 'Settings Page', 'Dark Mode'], false);
     }
-    console.log('🏗️ Seeded Agile boards and tasks.');
+    console.log('🏗️ Seeded professional Agile boards with historical Sprints, GitHub PRs, and dynamic Burndown data.');
 
     // 6. Seed Students
     const studentDocs = [];
@@ -253,7 +294,7 @@ async function seed() {
     for (let i = 0; i < studentDocs.length; i++) {
       const st = studentDocs[i];
       const name = fullName(st);
-      
+
       let targetApproved = 0;
       let isBeginner = false;
 
@@ -272,19 +313,19 @@ async function seed() {
       }
 
       const projects = [];
-      
+
       if (!isBeginner) {
         // 1. Task-linked Projects
         for (let j = 0; j < Math.min(targetApproved, 3); j++) {
           const task = taskDocs[j % taskDocs.length];
-          const projData = { 
-            name: task.title, 
-            description: `A production-level implementation of ${task.title} for ${task.companyName}. Focused on performance and clean architecture.`, 
-            repoUrl: 'https://github.com/example/task-repo', 
-            topTechnology: task.tags[0] 
+          const projData = {
+            name: task.title,
+            description: `A production-level implementation of ${task.title} for ${task.companyName}. Focused on performance and clean architecture.`,
+            repoUrl: 'https://github.com/example/task-repo',
+            topTechnology: task.tags[0]
           };
           projects.push(projData);
-          
+
           // Create standalone project document
           await Project.create({
             title: projData.name,
@@ -309,7 +350,7 @@ async function seed() {
         for (let p = 0; p < pCount; p++) {
           const pp = personalProjs[Math.floor(Math.random() * personalProjs.length)];
           projects.push({ name: pp.name, description: pp.description, repoUrl: 'https://github.com/example/personal', topTechnology: pp.tech });
-          
+
           // Create standalone project document
           await Project.create({
             title: pp.name,
@@ -405,10 +446,17 @@ async function seed() {
             key: `${ap.key}-${Math.floor(Math.random() * 1000)}`,
             title: `Implement feature for ${ap.name}`,
             description: 'Work on the assigned module and ensure it passes all tests.',
-            status: 'in_progress',
+            status: 'review',
             assignee: st._id,
             reporter: bp.companyId,
-            priority: 'medium'
+            priority: 'high',
+            storyPoints: 5,
+            submissionData: {
+              status: 'submitted',
+              submissionUrl: `https://github.com/${ap.key.toLowerCase()}/core/pull/${Math.floor(Math.random() * 100) + 1}`,
+              submissionDescription: `fix: resolved issues in ${ap.name}\n\n- Updated logic to handle edge cases\n- Passes all CI/CD checks\nReady for mentor review.`,
+              submittedAt: new Date()
+            }
           });
         }
       }
@@ -460,7 +508,7 @@ async function seed() {
       });
       // Add likes and comments
       await Post.findByIdAndUpdate(post._id, {
-        $push: { 
+        $push: {
           likes: studentDocs.slice(0, 5).map(s => s._id),
           comments: { userId: st._id, text: 'This is an amazing opportunity, just applied!' }
         }
