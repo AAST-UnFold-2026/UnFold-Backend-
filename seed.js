@@ -204,7 +204,8 @@ async function seed() {
       const ap = await AgileProject.create({
         companyId: bp.companyId, bigProjectId: bp._id,
         key: bp.title.split(' ').map(w => w[0]).join('').toUpperCase(),
-        name: bp.title, description: bp.description
+        name: bp.title, description: bp.description,
+        lead: bp.companyId, assignees: []
       });
       
       const now = new Date();
@@ -212,41 +213,52 @@ async function seed() {
       // Sprint 1 (Completed 4 weeks ago)
       const s1Start = new Date(now.getTime() - 28 * 24 * 60 * 60 * 1000);
       const s1End = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
-      const sprint1 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 1: Architecture', status: 'completed', startDate: s1Start, endDate: s1End, durationDays: 14 });
+      const sprint1 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 1: Architecture', goal: 'Establish the core database schema and CI/CD pipelines', status: 'completed', startDate: s1Start, endDate: s1End });
       
       // Sprint 2 (Completed 2 weeks ago)
       const s2Start = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
       const s2End = new Date(now.getTime() - 0 * 24 * 60 * 60 * 1000);
-      const sprint2 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 2: Core API', status: 'completed', startDate: s2Start, endDate: s2End, durationDays: 14 });
+      const sprint2 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 2: Core API', goal: 'Develop the primary business logic and user service', status: 'completed', startDate: s2Start, endDate: s2End });
       
       // Sprint 3 (Active, started 3 days ago)
       const s3Start = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
       const s3End = new Date(now.getTime() + 11 * 24 * 60 * 60 * 1000);
-      const sprint3 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 3: UI Implementation', status: 'active', startDate: s3Start, endDate: s3End, durationDays: 14 });
+      const sprint3 = await AgileSprint.create({ projectId: ap._id, name: 'Sprint 3: UI Implementation', goal: 'Build out the primary dashboard components', status: 'active', startDate: s3Start, endDate: s3End });
       
-      const epic = await AgileEpic.create({ projectId: ap._id, name: 'MVP Release', status: 'in_progress' });
+      const epic = await AgileEpic.create({ projectId: ap._id, name: 'MVP Release', description: 'All essential features required for the v1 launch of the platform.', status: 'in_progress', color: '#10b981' });
       
       const reporterId = bp.companyId;
 
       // Helper to generate realistic tasks with GitHub PRs and burndown timestamps
       const createTasks = async (sprint, titles, isCompleted) => {
         for (let i = 0; i < titles.length; i++) {
-          const isDone = isCompleted || i < 2; 
-          const isReview = !isCompleted && i === 2;
+          const isDone = sprint ? (isCompleted || i < 2) : false; 
+          const isReview = sprint ? (!isCompleted && i === 2) : false;
           
-          // Random day of sprint to simulate realistic burndown curve
+          const startDate = sprint ? sprint.startDate : new Date();
           const completionDay = Math.floor(Math.random() * (isCompleted ? 14 : 3)) + 1;
-          const completedAt = new Date(sprint.startDate.getTime() + completionDay * 24 * 60 * 60 * 1000);
+          const completedAt = new Date(startDate.getTime() + completionDay * 24 * 60 * 60 * 1000);
+
+          const taskType = i % 3 === 0 ? 'story' : i % 3 === 1 ? 'task' : 'bug';
+          const dueDate = new Date(startDate.getTime() + (Math.random() * 10 + 5) * 24 * 60 * 60 * 1000);
 
           await AgileTask.create({
-            projectId: ap._id, sprintId: sprint._id, epicId: epic._id,
-            key: `${ap.key}-${Math.floor(Math.random() * 10000)}`, title: titles[i],
-            status: isDone ? 'done' : isReview ? 'review' : 'todo',
-            priority: ['medium', 'high', 'highest'][i % 3],
+            projectId: ap._id, 
+            sprintId: sprint ? sprint._id : undefined, 
+            epicId: epic._id,
+            key: `${ap.key}-${Math.floor(Math.random() * 10000)}`, 
+            title: titles[i],
+            description: `As a user, I want to ${titles[i].toLowerCase()} so that I can achieve my goals. Acceptance criteria: Code must be tested, reviewed, and deployed.`,
+            type: taskType,
+            status: sprint ? (isDone ? 'done' : isReview ? 'review' : 'todo') : 'backlog',
+            priority: ['medium', 'high', 'critical'][i % 3],
             storyPoints: [3, 5, 8, 2][i % 4],
             reporter: reporterId,
-            createdAt: sprint.startDate,
-            updatedAt: isDone ? completedAt : sprint.startDate, // Sets real completion time for dynamic Burndown
+            tags: ['backend', 'frontend', 'urgent'].slice(0, Math.floor(Math.random() * 3) + 1),
+            dueDate: dueDate,
+            createdAt: startDate,
+            updatedAt: isDone ? completedAt : startDate, 
+            comments: [{ userId: reporterId, text: 'Make sure to check the Figma files before starting on this.', createdAt: startDate }], 
             submissionData: (isDone || isReview) ? {
               status: isDone ? 'approved' : 'submitted',
               submissionUrl: `https://github.com/${ap.key.toLowerCase()}/core/pull/${Math.floor(Math.random() * 100) + 1}`,
@@ -261,6 +273,7 @@ async function seed() {
       await createTasks(sprint1, ['Setup Repository', 'Define DB Schema', 'Configure CI/CD', 'Authentication API'], true);
       await createTasks(sprint2, ['User Service', 'Payment Gateway Integration', 'Email Notifications', 'Role Management'], true);
       await createTasks(sprint3, ['Dashboard Layout', 'Profile Component', 'Analytics View', 'Settings Page', 'Dark Mode'], false);
+      await createTasks(null, ['Setup Redis Cache', 'Write E2E tests', 'Refactor UI Components', 'Add Multi-language Support', 'Optimize DB Queries', 'Security Audit', 'Performance Tuning'], false);
     }
     console.log('🏗️ Seeded professional Agile boards with historical Sprints, GitHub PRs, and dynamic Burndown data.');
 
@@ -440,6 +453,9 @@ async function seed() {
       for (const bp of myBigProjects) {
         const ap = await AgileProject.findOne({ bigProjectId: bp._id });
         if (ap) {
+          // Add student to assignees of the project
+          await AgileProject.findByIdAndUpdate(ap._id, { $addToSet: { assignees: st._id } });
+
           // Assign a task to the student
           await AgileTask.create({
             projectId: ap._id,
@@ -451,6 +467,9 @@ async function seed() {
             reporter: bp.companyId,
             priority: 'high',
             storyPoints: 5,
+            tags: ['feature', 'student-work'],
+            dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+            comments: [{ userId: bp.companyId, text: 'Welcome to the team! Looking forward to your PR on this.', createdAt: new Date() }],
             submissionData: {
               status: 'submitted',
               submissionUrl: `https://github.com/${ap.key.toLowerCase()}/core/pull/${Math.floor(Math.random() * 100) + 1}`,
