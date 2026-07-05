@@ -20,7 +20,7 @@ const badgeCtrl = require('../controllers/badge.controller');
 // All profile routes require authentication
 router.use(protect);
 
-router.get('/public/:id', authorize('company', 'company_member'), publicCtrl.getPublicProfile);
+router.get('/public/:id', authorize('company', 'company_member', 'student', 'admin'), publicCtrl.getPublicProfile);
 
 // Multer error handler
 const handleUpload = (req, res, next) => {
